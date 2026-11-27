@@ -823,22 +823,29 @@ summary:focus-visible {
 }
 
 /* 8. EQUIPE (VETERINÁRIAS) ---------------------------------------------------- */
+.vn-team-list {
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
 .vn-team-card {
   display: flex;
-  flex-direction: column;
-  padding: 0;
+  flex-direction: row;
+  align-items: flex-start;
+  padding: 18px;
   overflow: hidden;
 }
 .vn-team-photo {
   position: relative;
-  width: 100%;
-  height: 280px;
+  flex: 0 0 clamp(220px, 34%, 320px);
+  width: auto;
+  height: clamp(320px, 35vw, 420px);
   overflow: hidden;
   background: var(--vn-light);
-  border-bottom: 1px solid var(--vn-border);
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
+  align-self: flex-start;
 }
 .vn-team-photo img {
   width: 100%;
@@ -877,7 +884,8 @@ summary:focus-visible {
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: 28px;
+  min-width: 0;
+  padding: 12px 28px;
 }
 .vn-team-header {
   margin-bottom: 16px;
@@ -928,8 +936,19 @@ summary:focus-visible {
   line-height: 1.7;
 }
 @media (max-width: 640px) {
+  .vn-team-card {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
+  }
   .vn-team-photo {
-    height: 240px;
+    flex: 0 0 auto;
+    align-self: center;
+    width: min(100%, 280px);
+    height: 360px;
+  }
+  .vn-team-body {
+    padding: 22px 6px 6px;
   }
 }
 
