@@ -58,54 +58,82 @@
           />
           <span class="vn-logo-sub">VETERINÁRIAS A DOMICÍLIO</span>
         </a>
-        <nav class="vn-nav" aria-label="Navegação principal">
-          <a href="#inicio">Início</a>
-          <a href="#empresa">A Empresa</a>
-          <a href="#veterinarias">Veterinárias</a>
-          <a href="#servicos">Serviços</a>
-          <a href="#pacientes">Pacientes</a>
-          <a href="#avaliacoes">Avaliações</a>
-          <a href="#area">Área de Atendimento</a>
-          <a href="#faq">FAQ</a>
-          <a href="#contato">Contato</a>
-        </nav>
-        <div class="vn-header-actions">
-          <a href="#agendar" class="vn-btn vn-btn-primary vn-btn-small"
-            >Agendar</a
-          >
-          <button
-            class="vn-burger"
-            id="burger"
-            aria-label="Abrir menu"
-            aria-expanded="false"
-            aria-controls="mobileMenu"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
+        <div class="vn-header-menu">
+          <nav class="vn-nav" aria-label="Navegação principal">
+            <a href="#inicio" aria-label="Início">Início</a>
+            <a
+              href="#empresa"
+              class="vn-nav-expandable"
+              data-full="A Empresa"
+              aria-label="A Empresa"
+              ><span class="vn-nav-label">Empresa</span></a
             >
-              <line x1="4" y1="7" x2="20" y2="7" />
-              <line x1="4" y1="12" x2="20" y2="12" />
-              <line x1="4" y1="17" x2="20" y2="17" />
-            </svg>
-          </button>
+            <a href="#veterinarias" aria-label="Veterinárias">Veterinárias</a>
+            <a href="#servicos" aria-label="Serviços">Serviços</a>
+            <a href="#pacientes" aria-label="Pacientes">Pacientes</a>
+            <a href="#avaliacoes" aria-label="Avaliações">Avaliações</a>
+            <a
+              href="#area"
+              class="vn-nav-expandable"
+              data-full="Área de Atendimento"
+              aria-label="Área de Atendimento"
+              ><span class="vn-nav-label">Área</span></a
+            >
+            <a href="#faq" aria-label="FAQ">FAQ</a>
+            <a href="#contato" aria-label="Contato">Contato</a>
+          </nav>
+          <div class="vn-header-actions">
+            <a
+              href="#agendar"
+              class="vn-btn vn-btn-primary vn-btn-small"
+              aria-label="Agendar"
+              >Agendar</a
+            >
+          </div>
         </div>
+        <button
+          class="vn-burger"
+          id="burger"
+          aria-label="Abrir menu"
+          aria-expanded="false"
+          aria-controls="mobileMenu"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          >
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+        </button>
       </div>
-      <div class="vn-mobile-menu" id="mobileMenu">
-        <a href="#inicio">Início</a>
-        <a href="#empresa">A Empresa</a>
-        <a href="#veterinarias">Veterinárias</a>
-        <a href="#servicos">Serviços</a>
-        <a href="#pacientes">Pacientes</a>
-        <a href="#avaliacoes">Avaliações</a>
-        <a href="#area">Área de Atendimento</a>
-        <a href="#faq">FAQ</a>
-        <a href="#contato">Contato</a>
-        <a href="#agendar" class="vn-mobile-cta">Agendar atendimento</a>
-      </div>
+      <nav class="vn-mobile-menu" id="mobileMenu" aria-label="Navegação móvel">
+        <a href="#inicio" aria-label="Início">Início</a>
+        <a
+          href="#empresa"
+          class="vn-nav-expandable"
+          data-full="A Empresa"
+          aria-label="A Empresa"
+          ><span class="vn-nav-label">Empresa</span></a
+        >
+        <a href="#veterinarias" aria-label="Veterinárias">Veterinárias</a>
+        <a href="#servicos" aria-label="Serviços">Serviços</a>
+        <a href="#pacientes" aria-label="Pacientes">Pacientes</a>
+        <a href="#avaliacoes" aria-label="Avaliações">Avaliações</a>
+        <a
+          href="#area"
+          class="vn-nav-expandable"
+          data-full="Área de Atendimento"
+          aria-label="Área de Atendimento"
+          ><span class="vn-nav-label">Área</span></a
+        >
+        <a href="#faq" aria-label="FAQ">FAQ</a>
+        <a href="#contato" aria-label="Contato">Contato</a>
+      </nav>
     </header>
 
     <main id="conteudo">
