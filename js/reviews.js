@@ -1,14 +1,19 @@
 "use strict";
 
 (() => {
-  // Edite esta URL para apontar ao perfil de avaliações do Google.
+  // Edite aqui o destino do link externo do Google.
   const GOOGLE_REVIEW_URL = "https://g.page/r/CZmsmcgtV8kBEAI/review";
   // Cada página exibe no máximo seis avaliações.
   const PAGE_SIZE = 6;
+  // O PIN é apenas um controle local; não substitui autenticação no servidor.
+  const ADMIN_PIN = "739204";
+  const ADMIN_SESSION_MS = 15 * 60 * 1000;
+  const SUBMISSION_SESSION_KEY = "vr-review-submitted:v2";
 
   const section = document.getElementById("avaliacoes");
   if (!section) return;
 
+  const store = window.VetNaRotaReviewStore;
   const grid = section.querySelector("#vr-review-grid");
   const pagination = section.querySelector("#vr-pagination");
   const score = section.querySelector("#vr-average-score");
@@ -18,29 +23,42 @@
   const googleLink = section.querySelector("#vr-google-link");
   const photoLightbox = section.querySelector("#vr-photo-lightbox");
   const lightboxImage = section.querySelector("#vr-lightbox-image");
+  const deleteDialog = section.querySelector("#vr-delete-dialog");
+  const notice = section.querySelector("#vr-notice");
+
+  let reviews = [];
+  let storageReady = true;
   let currentPage = 1;
   let pageTransitioning = false;
+  let adminActive = false;
+  let adminTimer = null;
+  let pendingDeleteId = "";
+  let pendingUndo = null;
+  let undoTimer = null;
+  let noticeTimer = null;
 
   function getReviews() {
-    // Na próxima etapa, troque o retorno desta função pela fonte real de avaliações.
-    return [];
+    return store.loadReviews();
   }
 
-  const reviews = getReviews().slice().sort((a, b) => {
-    return Date.parse(b.createdAt) - Date.parse(a.createdAt);
-  });
+  function sortReviews(items) {
+    return [...items].sort(
+      (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+    );
+  }
 
   function updateSummary() {
     if (!reviews.length) {
       score.textContent = "—";
       averageStars.setAttribute("aria-label", "Nenhuma avaliação publicada");
-      averageCaption.textContent = "seja o primeiro a avaliar";
-      emptyAnnouncement.textContent = "Ainda não há avaliações publicadas.";
+      averageCaption.textContent = storageReady
+        ? "seja o primeiro a avaliar"
+        : "Não foi possível carregar as avaliações";
       return;
     }
 
     const average =
-      reviews.reduce((total, review) => total + Number(review.rating), 0) /
+      reviews.reduce((total, review) => total + review.rating, 0) /
       reviews.length;
     const formattedAverage = average.toLocaleString("pt-BR", {
       minimumFractionDigits: 1,
@@ -53,20 +71,18 @@
       `Média ${formattedAverage} de 5 em ${reviews.length} avaliações`,
     );
     averageCaption.textContent = "média dos atendimentos";
-    emptyAnnouncement.textContent = "";
   }
 
   function createStars(rating) {
-    const roundedRating = Math.max(0, Math.min(5, Math.round(Number(rating))));
     const stars = document.createElement("span");
     stars.className = "vr-review-stars";
     stars.setAttribute("role", "img");
-    stars.setAttribute("aria-label", `${roundedRating} de 5 estrelas`);
+    stars.setAttribute("aria-label", `${rating} de 5 estrelas`);
 
     for (let value = 1; value <= 5; value++) {
       const star = document.createElement("span");
-      star.textContent = value <= roundedRating ? "★" : "☆";
-      if (value > roundedRating) star.className = "vr-star-empty";
+      star.textContent = value <= rating ? "★" : "☆";
+      if (value > rating) star.className = "vr-star-empty";
       stars.append(star);
     }
 
@@ -77,13 +93,25 @@
     return (
       typeof source === "string" &&
       (/^https:\/\//i.test(source) ||
-        /^data:image\/(?:jpeg|png|webp);base64,/i.test(source))
+        /^data:image\/jpeg;base64,/i.test(source))
     );
+  }
+
+  function createDeleteButton(review) {
+    const button = document.createElement("button");
+    button.className = "vr-delete-review";
+    button.type = "button";
+    button.dataset.reviewId = review.id;
+    button.setAttribute("aria-label", `Excluir avaliação de ${review.tutor}`);
+    button.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg><span>Excluir</span>';
+    return button;
   }
 
   function createReviewCard(review) {
     const card = document.createElement("article");
     card.className = "vr-review-card";
+    card.dataset.reviewId = review.id;
 
     const top = document.createElement("div");
     top.className = "vr-review-top";
@@ -95,19 +123,15 @@
       photoButton.type = "button";
       photoButton.setAttribute(
         "aria-label",
-        `Ampliar foto do pet de ${review.tutor}`,
+        `Ampliar foto do paciente de ${review.patient}`,
       );
 
       const photo = document.createElement("img");
       photo.src = review.photo;
-      photo.alt = `Pet de ${review.tutor}`;
+      photo.alt = `Paciente ${review.patient}`;
       photoButton.append(photo);
       top.append(photoButton);
     }
-
-    const quote = document.createElement("p");
-    quote.className = "vr-review-quote";
-    quote.textContent = `“${review.comment}”`;
 
     const footer = document.createElement("div");
     const author = document.createElement("strong");
@@ -115,10 +139,17 @@
     author.textContent = review.tutor;
     const details = document.createElement("span");
     details.className = "vr-review-details";
-    details.textContent = `${review.neighborhood} · ${review.serviceType}`;
+    details.textContent = `${review.patient} · ${review.serviceType}`;
     footer.append(author, details);
 
-    card.append(top, quote, footer);
+    card.append(top);
+    if (review.comment) {
+      const quote = document.createElement("p");
+      quote.className = "vr-review-quote";
+      quote.textContent = `“${review.comment}”`;
+      card.append(quote);
+    }
+    card.append(footer, createDeleteButton(review));
     return card;
   }
 
@@ -141,7 +172,6 @@
     const copy = document.createElement("p");
     copy.className = "vr-empty-copy";
     copy.textContent = "Sua avaliação pode aparecer aqui";
-
     const nameLine = document.createElement("div");
     nameLine.className = "vr-skeleton-line is-short";
     card.append(copy, nameLine);
@@ -208,12 +238,9 @@
     if (pagination.hidden) return;
 
     pagination.append(
-      createPageButton(
-        "‹",
-        "Página anterior",
-        currentPage - 1,
-        { disabled: currentPage === 1 },
-      ),
+      createPageButton("‹", "Página anterior", currentPage - 1, {
+        disabled: currentPage === 1,
+      }),
     );
 
     getVisiblePages(totalPages).forEach((page) => {
@@ -227,22 +254,16 @@
       }
 
       pagination.append(
-        createPageButton(
-          String(page),
-          `Página ${page}`,
-          page,
-          { current: page === currentPage },
-        ),
+        createPageButton(String(page), `Página ${page}`, page, {
+          current: page === currentPage,
+        }),
       );
     });
 
     pagination.append(
-      createPageButton(
-        "›",
-        "Próxima página",
-        currentPage + 1,
-        { disabled: currentPage === totalPages },
-      ),
+      createPageButton("›", "Próxima página", currentPage + 1, {
+        disabled: currentPage === totalPages,
+      }),
     );
   }
 
@@ -276,6 +297,82 @@
     }, 180);
   }
 
+  function showNotice(message, actionLabel = "", action = null, duration = 4000) {
+    window.clearTimeout(noticeTimer);
+    notice.replaceChildren();
+
+    const text = document.createElement("span");
+    text.textContent = message;
+    notice.append(text);
+
+    if (action && actionLabel) {
+      const button = document.createElement("button");
+      button.className = "vr-undo-button";
+      button.type = "button";
+      button.textContent = actionLabel;
+      button.addEventListener(
+        "click",
+        () => {
+          hideNotice();
+          action();
+        },
+        { once: true },
+      );
+      notice.append(button);
+    }
+
+    notice.classList.add("is-visible");
+    if (duration > 0) noticeTimer = window.setTimeout(hideNotice, duration);
+  }
+
+  function hideNotice() {
+    window.clearTimeout(noticeTimer);
+    notice.classList.remove("is-visible");
+    notice.replaceChildren();
+  }
+
+  function showUndoNotice(review) {
+    window.clearTimeout(undoTimer);
+    pendingUndo = review;
+    showNotice(
+      "Avaliação excluída",
+      "Desfazer",
+      () => {
+        if (!pendingUndo) return;
+        const restoredReview = pendingUndo;
+        window.clearTimeout(undoTimer);
+        try {
+          store.saveReviews([...reviews, restoredReview]);
+          reviews = sortReviews(store.loadReviews());
+          currentPage = 1;
+          render();
+          showNotice("Avaliação restaurada.", "", null, 3500);
+        } catch (error) {
+          console.error("Falha ao restaurar avaliação:", error);
+          showNotice(
+            "Não foi possível restaurar a avaliação.",
+            "",
+            null,
+            6000,
+          );
+        }
+        pendingUndo = null;
+      },
+      8000,
+    );
+    undoTimer = window.setTimeout(() => {
+      pendingUndo = null;
+    }, 8000);
+  }
+
+  function render() {
+    const totalPages = Math.ceil(reviews.length / PAGE_SIZE);
+    if (totalPages && currentPage > totalPages) currentPage = totalPages;
+    updateSummary();
+    renderGrid();
+    renderPagination();
+  }
+
   function openPhoto(button) {
     const image = button.querySelector("img");
     if (!image) return;
@@ -284,14 +381,87 @@
     photoLightbox.showModal();
   }
 
+  function deleteReview(reviewId) {
+    if (!adminActive || !storageReady) return;
+    const review = reviews.find((item) => item.id === reviewId);
+    if (!review) {
+      deleteDialog.close();
+      showNotice("Essa avaliação não está mais disponível.", "", null, 5000);
+      return;
+    }
+
+    try {
+      store.saveReviews(reviews.filter((item) => item.id !== reviewId));
+      reviews = sortReviews(store.loadReviews());
+    } catch (error) {
+      console.error("Falha ao excluir avaliação:", error);
+      showNotice(
+        "Não foi possível excluir a avaliação do armazenamento local.",
+        "",
+        null,
+        6000,
+      );
+      deleteDialog.close();
+      return;
+    }
+
+    const card = [...grid.querySelectorAll(".vr-review-card")].find(
+      (item) => item.dataset.reviewId === reviewId,
+    );
+    deleteDialog.close();
+    if (card) card.classList.add("is-removing");
+    window.setTimeout(() => {
+      render();
+      showUndoNotice(review);
+    }, 220);
+  }
+
+  function deactivateAdmin() {
+    adminActive = false;
+    window.clearTimeout(adminTimer);
+    adminTimer = null;
+    section.classList.remove("vr-admin-enabled");
+    section.querySelector("#vr-admin-toggle").setAttribute(
+      "aria-label",
+      "Abrir modo administrador",
+    );
+    section.querySelector("#vr-admin-toggle").setAttribute(
+      "aria-expanded",
+      "false",
+    );
+    section.querySelector("#vr-admin-panel").hidden = true;
+    section.querySelector("#vr-admin-pin").value = "";
+    section.querySelector("#vr-admin-error").textContent = "";
+    if (deleteDialog.open) deleteDialog.close();
+    render();
+  }
+
   grid.addEventListener("click", (event) => {
+    const deleteButton = event.target.closest(".vr-delete-review");
+    if (deleteButton && adminActive) {
+      pendingDeleteId = deleteButton.dataset.reviewId;
+      deleteDialog.showModal();
+      return;
+    }
+
     const photoButton = event.target.closest(".vr-photo-thumb");
     if (photoButton) openPhoto(photoButton);
   });
 
-  section
-    .querySelector("#vr-lightbox-close")
-    .addEventListener("click", () => photoLightbox.close());
+  section.querySelector("#vr-delete-cancel").addEventListener("click", () => {
+    pendingDeleteId = "";
+  });
+  deleteDialog.addEventListener("close", () => {
+    pendingDeleteId = "";
+  });
+  section.querySelector("#vr-delete-confirm").addEventListener("click", () => {
+    if (!pendingDeleteId) return;
+    deleteReview(pendingDeleteId);
+  });
+
+  section.querySelector("#vr-lightbox-close").addEventListener("click", () => {
+    photoLightbox.close();
+  });
   photoLightbox.addEventListener("click", (event) => {
     if (event.target === photoLightbox) photoLightbox.close();
   });
@@ -306,8 +476,120 @@
     }
   });
 
+  section.querySelector("#vr-admin-toggle").addEventListener("click", () => {
+    if (adminActive) {
+      deactivateAdmin();
+      return;
+    }
+
+    const panel = section.querySelector("#vr-admin-panel");
+    panel.hidden = !panel.hidden;
+    section.querySelector("#vr-admin-toggle").setAttribute(
+      "aria-expanded",
+      String(!panel.hidden),
+    );
+    if (!panel.hidden) section.querySelector("#vr-admin-pin").focus();
+  });
+
+  section.querySelector("#vr-admin-panel").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const pinInput = section.querySelector("#vr-admin-pin");
+    const error = section.querySelector("#vr-admin-error");
+
+    if (pinInput.value !== ADMIN_PIN) {
+      pinInput.setAttribute("aria-invalid", "true");
+      error.textContent = "PIN incorreto.";
+      pinInput.focus();
+      return;
+    }
+
+    pinInput.removeAttribute("aria-invalid");
+    error.textContent = "";
+    adminActive = true;
+    section.classList.add("vr-admin-enabled");
+    section.querySelector("#vr-admin-toggle").setAttribute(
+      "aria-label",
+      "Desativar modo administrador",
+    );
+    section.querySelector("#vr-admin-toggle").setAttribute(
+      "aria-expanded",
+      "false",
+    );
+    section.querySelector("#vr-admin-panel").hidden = true;
+    pinInput.value = "";
+    window.clearTimeout(adminTimer);
+    adminTimer = window.setTimeout(deactivateAdmin, ADMIN_SESSION_MS);
+    render();
+  });
+
   googleLink.href = GOOGLE_REVIEW_URL;
-  updateSummary();
-  renderGrid();
-  renderPagination();
+
+  try {
+    reviews = sortReviews(getReviews());
+  } catch (error) {
+    storageReady = false;
+    console.error("Falha ao carregar avaliações:", error);
+    emptyAnnouncement.textContent =
+      "Não foi possível carregar as avaliações deste navegador.";
+    showNotice(
+      "Não foi possível carregar as avaliações deste navegador.",
+      "",
+      null,
+      0,
+    );
+  }
+
+  render();
+
+  window.addEventListener("storage", (event) => {
+    if (event.key !== store.storageKey) return;
+    try {
+      reviews = sortReviews(getReviews());
+      storageReady = true;
+      render();
+    } catch (error) {
+      storageReady = false;
+      console.error("Falha ao atualizar avaliações:", error);
+      showNotice("Não foi possível atualizar as avaliações.", "", null, 0);
+      updateSummary();
+    }
+  });
+
+  let submissionInfo = null;
+  try {
+    const rawSubmission =
+      window.sessionStorage.getItem(SUBMISSION_SESSION_KEY) || "";
+    if (rawSubmission) {
+      submissionInfo = JSON.parse(rawSubmission);
+      window.sessionStorage.removeItem(SUBMISSION_SESSION_KEY);
+    }
+  } catch (error) {
+    console.error("Não foi possível ler a confirmação da avaliação:", error);
+  }
+
+  if (submissionInfo && submissionInfo.id) {
+    const newCard = [...grid.querySelectorAll(".vr-review-card")].find(
+      (card) => card.dataset.reviewId === submissionInfo.id,
+    );
+    if (newCard) newCard.classList.add("is-new");
+    showNotice(
+      submissionInfo.photoOmitted
+        ? "Obrigada pela sua avaliação! A foto não foi salva por falta de espaço."
+        : "Obrigada pela sua avaliação!",
+      "",
+      null,
+      6000,
+    );
+  }
+
+  if (window.location.hash === "#avaliacoes") {
+    window.requestAnimationFrame(() => {
+      grid.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+        block: "start",
+      });
+    });
+  }
 })();

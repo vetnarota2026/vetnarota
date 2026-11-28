@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#E8EFE3" />
+    <title>Avalie nosso serviço — Vet na Rota</title>
+    <meta
+      name="description"
+      content="Conte como foi o atendimento da Vet na Rota."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cardo:ital,wght@0,400;0,700;1,400;1,700&display=swap"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/reviews.css" />
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+    <script src="js/reviews-store.js" defer></script>
+    <script src="js/evaluate-page.js" defer></script>
+    <script src="js/review-form.js" defer></script>
+  </head>
+  <body class="vr-evaluation-page">
+    <a class="vn-skip" href="#review-page-content">Pular para o conteúdo</a>
+
+    <header class="vn-header" id="header">
+      <div class="vn-wrap vn-header-inner">
+        <a
+          href="index.html#inicio"
+          class="vn-logo"
+          aria-label="Vet na Rota, início"
+        >
+          <img
+            class="vn-logo-img"
+            src="img/logo.png"
+            width="460"
+            height="60"
+            alt="Vet na Rota"
+          />
+          <span class="vn-logo-sub">VETERINÁRIAS A DOMICÍLIO</span>
+        </a>
+        <div class="vn-header-menu">
+          <nav class="vn-nav" aria-label="Navegação principal">
+            <a href="index.html#inicio" aria-label="Início">Início</a>
+            <a
+              href="index.html#empresa"
+              class="vn-nav-expandable"
+              data-full="A Empresa"
+              aria-label="A Empresa"
+              ><span class="vn-nav-label">Empresa</span></a
+            >
+            <a href="index.html#veterinarias" aria-label="Veterinárias"
+              >Veterinárias</a
+            >
+            <a href="index.html#servicos" aria-label="Serviços">Serviços</a>
+            <a href="index.html#pacientes" aria-label="Pacientes">Pacientes</a>
+            <a href="index.html#avaliacoes" aria-label="Avaliações"
+              >Avaliações</a
+            >
+            <a
+              href="index.html#area"
+              class="vn-nav-expandable"
+              data-full="Área de Atendimento"
+              aria-label="Área de Atendimento"
+              ><span class="vn-nav-label">Área</span></a
+            >
+            <a href="index.html#faq" aria-label="FAQ">FAQ</a>
+            <a href="index.html#contato" aria-label="Contato">Contato</a>
+          </nav>
+          <div class="vn-header-actions">
+            <a
+              href="index.html#agendar"
+              class="vn-btn vn-btn-primary vn-btn-small"
+              aria-label="Agendar"
+              >Agendar</a
+            >
+          </div>
+        </div>
+        <button
+          class="vn-burger"
+          id="burger"
+          type="button"
+          aria-label="Abrir menu"
+          aria-expanded="false"
+          aria-controls="mobileMenu"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+        </button>
+      </div>
+      <nav class="vn-mobile-menu" id="mobileMenu" aria-label="Navegação móvel">
+        <a href="index.html#inicio" aria-label="Início">Início</a>
+        <a
+          href="index.html#empresa"
+          class="vn-nav-expandable"
+          data-full="A Empresa"
+          aria-label="A Empresa"
+          ><span class="vn-nav-label">Empresa</span></a
+        >
+        <a href="index.html#veterinarias" aria-label="Veterinárias"
+          >Veterinárias</a
+        >
+        <a href="index.html#servicos" aria-label="Serviços">Serviços</a>
+        <a href="index.html#pacientes" aria-label="Pacientes">Pacientes</a>
+        <a href="index.html#avaliacoes" aria-label="Avaliações">Avaliações</a>
+        <a
+          href="index.html#area"
+          class="vn-nav-expandable"
+          data-full="Área de Atendimento"
+          aria-label="Área de Atendimento"
+          ><span class="vn-nav-label">Área</span></a
+        >
+        <a href="index.html#faq" aria-label="FAQ">FAQ</a>
+        <a href="index.html#contato" aria-label="Contato">Contato</a>
+      </nav>
+    </header>
+
+    <main class="vr-evaluation-main" id="review-page-content">
+      <section class="vr-evaluation-card" aria-labelledby="review-title">
+        <a class="vr-back-link" href="index.html#avaliacoes">
+          <span aria-hidden="true">←</span>
+          Voltar
+        </a>
+        <div class="vr-form-heading">
+          <span class="vr-form-eyebrow">AVALIAÇÃO</span>
+          <h1 id="review-title">Avalie nosso serviço</h1>
+          <p>Conte como foi o atendimento. Leva menos de um minuto.</p>
+        </div>
+
+        <form id="review-form" novalidate>
+          <fieldset class="vr-form-field vr-rating-field">
+            <legend>Sua nota <span aria-hidden="true">*</span></legend>
+            <div
+              class="vr-star-picker"
+              role="radiogroup"
+              aria-describedby="rating-error"
+            >
+              <label class="vr-star-option" for="rating-1">
+                <input
+                  id="rating-1"
+                  name="rating"
+                  type="radio"
+                  value="1"
+                  aria-label="Nota 1 de 5"
+                  required
+                />
+                <span aria-hidden="true">★</span>
+              </label>
+              <label class="vr-star-option" for="rating-2">
+                <input
+                  id="rating-2"
+                  name="rating"
+                  type="radio"
+                  value="2"
+                  aria-label="Nota 2 de 5"
+                />
+                <span aria-hidden="true">★</span>
+              </label>
+              <label class="vr-star-option" for="rating-3">
+                <input
+                  id="rating-3"
+                  name="rating"
+                  type="radio"
+                  value="3"
+                  aria-label="Nota 3 de 5"
+                />
+                <span aria-hidden="true">★</span>
+              </label>
+              <label class="vr-star-option" for="rating-4">
+                <input
+                  id="rating-4"
+                  name="rating"
+                  type="radio"
+                  value="4"
+                  aria-label="Nota 4 de 5"
+                />
+                <span aria-hidden="true">★</span>
+              </label>
+              <label class="vr-star-option" for="rating-5">
+                <input
+                  id="rating-5"
+                  name="rating"
+                  type="radio"
+                  value="5"
+                  aria-label="Nota 5 de 5"
+                />
+                <span aria-hidden="true">★</span>
+              </label>
+            </div>
+            <small class="vr-field-hint">Toque nas estrelas para dar a sua nota.</small>
+            <p class="vr-field-error" id="rating-error" aria-live="polite"></p>
+          </fieldset>
+
+          <div class="vr-form-field">
+            <label for="review-tutor">
+              Nome do tutor <span aria-hidden="true">*</span>
+            </label>
+            <input
+              id="review-tutor"
+              name="tutor"
+              type="text"
+              autocomplete="name"
+              placeholder="Ex.: Maria Oliveira"
+              required
+              aria-describedby="tutor-error"
+            />
+            <p class="vr-field-error" id="tutor-error" aria-live="polite"></p>
+          </div>
+
+          <div class="vr-form-field">
+            <label for="review-patient">
+              Nome do paciente <span aria-hidden="true">*</span>
+            </label>
+            <input
+              id="review-patient"
+              name="patient"
+              type="text"
+              placeholder="Ex.: Thor"
+              required
+              aria-describedby="patient-error"
+            />
+            <p class="vr-field-error" id="patient-error" aria-live="polite"></p>
+          </div>
+
+          <div class="vr-form-field">
+            <label for="review-service">
+              Tipo de atendimento <span aria-hidden="true">*</span>
+            </label>
+            <div class="vr-select-wrap is-placeholder">
+              <select
+                id="review-service"
+                name="serviceType"
+                required
+                aria-describedby="service-error"
+              ></select>
+              <span class="vr-select-placeholder" aria-hidden="true">
+                Consulta geral
+              </span>
+            </div>
+            <p class="vr-field-error" id="service-error" aria-live="polite"></p>
+          </div>
+
+          <div class="vr-form-field">
+            <label for="review-comment">Seu comentário <span>(opcional)</span></label>
+            <textarea
+              id="review-comment"
+              name="comment"
+              rows="5"
+              maxlength="150"
+              placeholder="Conte em poucas palavras como foi o atendimento"
+              aria-describedby="comment-count"
+            ></textarea>
+            <div class="vr-comment-meta">
+              <p class="vr-field-error" id="comment-error" aria-live="polite"></p>
+              <span id="comment-count" aria-live="polite">0/150</span>
+            </div>
+          </div>
+
+          <div class="vr-form-field">
+            <span class="vr-upload-label">Foto do paciente (opcional)</span>
+            <label class="vr-upload" for="review-photo">
+              <input
+                class="vr-file-input"
+                id="review-photo"
+                name="photo"
+                type="file"
+                accept="image/jpeg,image/png"
+                aria-label="Adicionar foto do paciente (opcional)"
+                aria-describedby="photo-error"
+              />
+              <span class="vr-camera-circle" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                >
+                  <path
+                    d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"
+                  />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+              </span>
+              <span class="vr-upload-copy">
+                <span>Adicionar foto do paciente (opcional)</span>
+                <small>JPG ou PNG, até 8 MB</small>
+              </span>
+            </label>
+            <div class="vr-photo-preview" id="photo-preview" hidden>
+              <img id="photo-preview-image" alt="Pré-visualização da foto" />
+              <button id="remove-photo" class="vr-remove-photo" type="button">
+                Remover foto
+              </button>
+            </div>
+            <p class="vr-field-error" id="photo-error" aria-live="polite"></p>
+          </div>
+
+          <div class="vr-consent-field">
+            <label class="vr-consent" for="review-consent">
+              <input
+                id="review-consent"
+                name="consent"
+                type="checkbox"
+                required
+                aria-describedby="consent-error"
+              />
+              <span>Confirmo que esta avaliação pode ser publicada no site</span>
+            </label>
+            <p class="vr-consent-support">
+              Sua avaliação aparecerá na seção de avaliações do site.
+            </p>
+            <p class="vr-field-error" id="consent-error" aria-live="polite"></p>
+          </div>
+
+          <p class="vr-form-error" id="form-error" role="alert" hidden></p>
+          <button class="vr-submit" id="review-submit" type="submit">
+            Enviar avaliação
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="vn-footer">
+      <div class="vn-wrap">
+        <div class="vn-footer-grid">
+          <div class="brand">
+            <img
+              class="brand-logo"
+              src="img/logo.png"
+              alt="Vet na Rota — logotipo"
+              data-fallback
+            /><span class="brand-fallback">VET NA ROTA</span>
+            <span>VETERINÁRIA A DOMICÍLIO</span>
+            <p>Seu pet em boas mãos no conforto do seu lar.</p>
+          </div>
+          <div>
+            <h3>Links rápidos</h3>
+            <ul>
+              <li><a href="index.html#empresa">A Empresa</a></li>
+              <li><a href="index.html#servicos">Serviços</a></li>
+              <li><a href="index.html#avaliacoes">Avaliações</a></li>
+              <li><a href="index.html#area">Área de Atendimento</a></li>
+              <li><a href="index.html#faq">FAQ</a></li>
+              <li><a href="index.html#agendar">Agendar</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Contatos</h3>
+            <ul>
+              <li>
+                <a
+                  href="https://wa.me/5591933003656"
+                  target="_blank"
+                  rel="noopener"
+                  >WhatsApp (91) 93300-3656</a
+                >
+              </li>
+              <li><a href="tel:+5591933003656">Ligar (91) 93300-3656</a></li>
+              <li>
+                <a href="mailto:vetnarota2026@gmail.com"
+                  >vetnarota2026@gmail.com</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://instagram.com/vetnarota_"
+                  target="_blank"
+                  rel="noopener"
+                  >@vetnarota_</a
+                >
+              </li>
+              <li>Seg. a sáb., 8h às 19h</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Responsáveis técnicos</h3>
+            <ul>
+              <li>CRMV-PA 06256 — Gabriele Gonçalves</li>
+              <li>CRMV-PA 06278 — Daniella Feitosa</li>
+            </ul>
+          </div>
+        </div>
+        <div class="vn-footer-bottom">
+          © 2026 Vet na Rota. Todos os direitos reservados.
+          <a href="politica-de-privacidade.html">Política de Privacidade</a>
+        </div>
+      </div>
+    </footer>
+
+    <a
+      href="https://wa.me/5591933003656"
+      target="_blank"
+      rel="noopener"
+      class="vn-float-wa"
+      aria-label="Falar no WhatsApp"
+    >
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path
+          d="M20.5 3.5A11 11 0 0 0 2.6 17.1L1 23l6-1.6A11 11 0 1 0 20.5 3.5zM12 21a9 9 0 0 1-4.6-1.3l-.3-.2-3.6 1 1-3.5-.2-.4A9 9 0 1 1 12 21zm5-6.7c-.3-.1-1.6-.8-1.9-.9-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.6.1a7.3 7.3 0 0 1-3.6-3.1c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.5l-.9-2.1c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.5 1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5 2.4.9 2.9.8 3.5.7.5-.1 1.6-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.2-.3-.3-.6-.4z"
+        />
+      </svg>
+    </a>
+  </body>
+</html>
