@@ -1,0 +1,313 @@
+"use strict";
+
+(() => {
+  // Edite esta URL para apontar ao perfil de avaliações do Google.
+  const GOOGLE_REVIEW_URL = "https://g.page/r/CZmsmcgtV8kBEAI/review";
+  // Cada página exibe no máximo seis avaliações.
+  const PAGE_SIZE = 6;
+
+  const section = document.getElementById("avaliacoes");
+  if (!section) return;
+
+  const grid = section.querySelector("#vr-review-grid");
+  const pagination = section.querySelector("#vr-pagination");
+  const score = section.querySelector("#vr-average-score");
+  const averageStars = section.querySelector("#vr-average-stars");
+  const averageCaption = section.querySelector("#vr-average-caption");
+  const emptyAnnouncement = section.querySelector("#vr-empty-announcement");
+  const googleLink = section.querySelector("#vr-google-link");
+  const photoLightbox = section.querySelector("#vr-photo-lightbox");
+  const lightboxImage = section.querySelector("#vr-lightbox-image");
+  let currentPage = 1;
+  let pageTransitioning = false;
+
+  function getReviews() {
+    // Na próxima etapa, troque o retorno desta função pela fonte real de avaliações.
+    return [];
+  }
+
+  const reviews = getReviews().slice().sort((a, b) => {
+    return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+  });
+
+  function updateSummary() {
+    if (!reviews.length) {
+      score.textContent = "—";
+      averageStars.setAttribute("aria-label", "Nenhuma avaliação publicada");
+      averageCaption.textContent = "seja o primeiro a avaliar";
+      emptyAnnouncement.textContent = "Ainda não há avaliações publicadas.";
+      return;
+    }
+
+    const average =
+      reviews.reduce((total, review) => total + Number(review.rating), 0) /
+      reviews.length;
+    const formattedAverage = average.toLocaleString("pt-BR", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+
+    score.textContent = formattedAverage;
+    averageStars.setAttribute(
+      "aria-label",
+      `Média ${formattedAverage} de 5 em ${reviews.length} avaliações`,
+    );
+    averageCaption.textContent = "média dos atendimentos";
+    emptyAnnouncement.textContent = "";
+  }
+
+  function createStars(rating) {
+    const roundedRating = Math.max(0, Math.min(5, Math.round(Number(rating))));
+    const stars = document.createElement("span");
+    stars.className = "vr-review-stars";
+    stars.setAttribute("role", "img");
+    stars.setAttribute("aria-label", `${roundedRating} de 5 estrelas`);
+
+    for (let value = 1; value <= 5; value++) {
+      const star = document.createElement("span");
+      star.textContent = value <= roundedRating ? "★" : "☆";
+      if (value > roundedRating) star.className = "vr-star-empty";
+      stars.append(star);
+    }
+
+    return stars;
+  }
+
+  function isSafePhotoSource(source) {
+    return (
+      typeof source === "string" &&
+      (/^https:\/\//i.test(source) ||
+        /^data:image\/(?:jpeg|png|webp);base64,/i.test(source))
+    );
+  }
+
+  function createReviewCard(review) {
+    const card = document.createElement("article");
+    card.className = "vr-review-card";
+
+    const top = document.createElement("div");
+    top.className = "vr-review-top";
+    top.append(createStars(review.rating));
+
+    if (isSafePhotoSource(review.photo)) {
+      const photoButton = document.createElement("button");
+      photoButton.className = "vr-photo-thumb";
+      photoButton.type = "button";
+      photoButton.setAttribute(
+        "aria-label",
+        `Ampliar foto do pet de ${review.tutor}`,
+      );
+
+      const photo = document.createElement("img");
+      photo.src = review.photo;
+      photo.alt = `Pet de ${review.tutor}`;
+      photoButton.append(photo);
+      top.append(photoButton);
+    }
+
+    const quote = document.createElement("p");
+    quote.className = "vr-review-quote";
+    quote.textContent = `“${review.comment}”`;
+
+    const footer = document.createElement("div");
+    const author = document.createElement("strong");
+    author.className = "vr-review-author";
+    author.textContent = review.tutor;
+    const details = document.createElement("span");
+    details.className = "vr-review-details";
+    details.textContent = `${review.neighborhood} · ${review.serviceType}`;
+    footer.append(author, details);
+
+    card.append(top, quote, footer);
+    return card;
+  }
+
+  function createEmptyCard() {
+    const card = document.createElement("article");
+    card.className = "vr-review-card is-empty";
+    card.setAttribute("aria-hidden", "true");
+
+    const stars = document.createElement("div");
+    stars.className = "vr-ghost-stars";
+    stars.textContent = "☆☆☆☆☆";
+    card.append(stars);
+
+    for (let index = 0; index < 3; index++) {
+      const line = document.createElement("div");
+      line.className = "vr-skeleton-line";
+      card.append(line);
+    }
+
+    const copy = document.createElement("p");
+    copy.className = "vr-empty-copy";
+    copy.textContent = "Sua avaliação pode aparecer aqui";
+
+    const nameLine = document.createElement("div");
+    nameLine.className = "vr-skeleton-line is-short";
+    card.append(copy, nameLine);
+    return card;
+  }
+
+  function getPageItems(page) {
+    const start = (page - 1) * PAGE_SIZE;
+    return reviews.slice(start, start + PAGE_SIZE);
+  }
+
+  function renderGrid() {
+    grid.replaceChildren();
+
+    if (!reviews.length) {
+      for (let index = 0; index < 3; index++) {
+        grid.append(createEmptyCard());
+      }
+      return;
+    }
+
+    getPageItems(currentPage).forEach((review) => {
+      grid.append(createReviewCard(review));
+    });
+  }
+
+  function getVisiblePages(totalPages) {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, index) => index + 1);
+    }
+
+    const pages = [1];
+    const firstMiddlePage = Math.max(2, currentPage - 1);
+    const lastMiddlePage = Math.min(totalPages - 1, currentPage + 1);
+
+    if (firstMiddlePage > 2) pages.push(null);
+    for (let page = firstMiddlePage; page <= lastMiddlePage; page++) {
+      pages.push(page);
+    }
+    if (lastMiddlePage < totalPages - 1) pages.push(null);
+    pages.push(totalPages);
+    return pages;
+  }
+
+  function createPageButton(label, ariaLabel, page, options = {}) {
+    const button = document.createElement("button");
+    button.className = "vr-page-button";
+    button.type = "button";
+    button.textContent = label;
+    button.setAttribute("aria-label", ariaLabel);
+
+    if (options.disabled) button.disabled = true;
+    if (options.current) button.setAttribute("aria-current", "page");
+    if (!options.disabled && !options.current) {
+      button.addEventListener("click", () => changePage(page));
+    }
+    return button;
+  }
+
+  function renderPagination() {
+    const totalPages = Math.ceil(reviews.length / PAGE_SIZE);
+    pagination.replaceChildren();
+    pagination.hidden = totalPages <= 1;
+    if (pagination.hidden) return;
+
+    pagination.append(
+      createPageButton(
+        "‹",
+        "Página anterior",
+        currentPage - 1,
+        { disabled: currentPage === 1 },
+      ),
+    );
+
+    getVisiblePages(totalPages).forEach((page) => {
+      if (page === null) {
+        const ellipsis = document.createElement("span");
+        ellipsis.className = "vr-page-ellipsis";
+        ellipsis.setAttribute("aria-hidden", "true");
+        ellipsis.textContent = "…";
+        pagination.append(ellipsis);
+        return;
+      }
+
+      pagination.append(
+        createPageButton(
+          String(page),
+          `Página ${page}`,
+          page,
+          { current: page === currentPage },
+        ),
+      );
+    });
+
+    pagination.append(
+      createPageButton(
+        "›",
+        "Próxima página",
+        currentPage + 1,
+        { disabled: currentPage === totalPages },
+      ),
+    );
+  }
+
+  function changePage(page) {
+    const totalPages = Math.ceil(reviews.length / PAGE_SIZE);
+    if (
+      pageTransitioning ||
+      page < 1 ||
+      page > totalPages ||
+      page === currentPage
+    ) {
+      return;
+    }
+
+    pageTransitioning = true;
+    grid.setAttribute("aria-busy", "true");
+    grid.classList.add("is-changing");
+    window.setTimeout(() => {
+      currentPage = page;
+      renderGrid();
+      renderPagination();
+      grid.classList.remove("is-changing");
+      grid.removeAttribute("aria-busy");
+      pageTransitioning = false;
+      grid.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+        block: "start",
+      });
+    }, 180);
+  }
+
+  function openPhoto(button) {
+    const image = button.querySelector("img");
+    if (!image) return;
+    lightboxImage.src = image.src;
+    lightboxImage.alt = image.alt;
+    photoLightbox.showModal();
+  }
+
+  grid.addEventListener("click", (event) => {
+    const photoButton = event.target.closest(".vr-photo-thumb");
+    if (photoButton) openPhoto(photoButton);
+  });
+
+  section
+    .querySelector("#vr-lightbox-close")
+    .addEventListener("click", () => photoLightbox.close());
+  photoLightbox.addEventListener("click", (event) => {
+    if (event.target === photoLightbox) photoLightbox.close();
+  });
+  photoLightbox.addEventListener("close", () => {
+    lightboxImage.removeAttribute("src");
+    lightboxImage.alt = "";
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && photoLightbox.open) {
+      event.preventDefault();
+      photoLightbox.close();
+    }
+  });
+
+  googleLink.href = GOOGLE_REVIEW_URL;
+  updateSummary();
+  renderGrid();
+  renderPagination();
+})();

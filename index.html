@@ -42,6 +42,7 @@
       document.documentElement.classList.add("js");
     </script>
     <script src="js/main.js" defer></script>
+    <script src="js/reviews.js" defer></script>
   </head>
   <body>
     <a class="vn-skip" href="#conteudo">Pular para o conteúdo</a>
@@ -749,80 +750,82 @@
       <section class="vn-section alt" id="avaliacoes">
         <div class="vn-wrap">
           <div class="vn-head center vn-reveal">
-            <span class="vn-eyebrow">Avaliações</span>
+              <span class="vn-eyebrow">AVALIAÇÕES</span>
             <h2>O que as famílias dizem</h2>
             <p>Relatos de tutores atendidos em casa.</p>
           </div>
-          <div class="vn-rating-hero vn-reveal">
-            <div class="score">5,0</div>
-            <div>
-              <div class="stars">★★★★★</div>
-              <div class="cap">média dos atendimentos</div>
+            <div class="vr-rating-banner vn-reveal">
+              <div class="vr-rating-summary">
+                <span class="vr-score" id="vr-average-score">—</span>
+                <div>
+                  <span
+                    class="vr-average-stars"
+                    id="vr-average-stars"
+                    role="img"
+                    aria-label="Nenhuma avaliação publicada"
+                    >★★★★★</span
+                  >
+                  <p class="vr-average-caption" id="vr-average-caption">
+                    seja o primeiro a avaliar
+                  </p>
+                </div>
             </div>
-          </div>
-          <div class="vn-grid vn-g3">
-            <div class="vn-card vn-review vn-reveal">
-              <div class="vn-stars">★★★★★</div>
-              <p>
-                “A M.V. chegou no horário certinho e explicou cada exame com
-                calma. A Pipoca ficou muito mais tranquila em casa do que no
-                consultório.”
-              </p>
-              <div class="who">
-                <strong>Marina C.</strong><span>Batista Campos, Belém</span>
-              </div>
+              <div class="vr-rating-actions">
+                <!-- Próxima etapa: conectar este botão ao fluxo de avaliação. -->
+                <button
+                  class="vr-pill vr-pill-primary"
+                  type="button"
+                  aria-disabled="true"
+                >
+                  <span class="vr-button-star" aria-hidden="true">★</span>
+                  Avalie nosso serviço
+                </button>
+                <a
+                  class="vr-pill vr-pill-secondary"
+                  id="vr-google-link"
+                  href="#"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Avalie no Google
+                </a>
             </div>
-            <div class="vn-card vn-review vn-reveal">
-              <div class="vn-stars">★★★★★</div>
-              <p>
-                “Fiquei impressionado com o cuidado com o Thor. A consulta foi
-                longa, sem pressa, e ele passou a semana seguinte bem melhor.”
-              </p>
-              <div class="who">
-                <strong>Rafael M.</strong><span>Umarizal, Belém</span>
-              </div>
             </div>
-            <div class="vn-card vn-review vn-reveal">
-              <div class="vn-stars">★★★★★</div>
-              <p>
-                “Clareza total nas orientações. Anotei tudo e o retorno foi
-                combinado sem nenhuma dificuldade. Recomendo de olhos fechados.”
-              </p>
-              <div class="who">
-                <strong>Juliana P.</strong><span>Coqueiro, Ananindeua</span>
-              </div>
-            </div>
-            <div class="vn-card vn-review vn-reveal">
-              <div class="vn-stars">★★★★★</div>
-              <p>
-                “Minha mãe tem mobilidade reduzida e a coleta de exames em casa
-                foi uma enorme tranquilidade para a família toda.”
-              </p>
-              <div class="who">
-                <strong>Carlos E.</strong><span>Nazaré, Belém</span>
-              </div>
-            </div>
-            <div class="vn-card vn-review vn-reveal">
-              <div class="vn-stars">★★★★★</div>
-              <p>
-                “Pontualidade, carinho e muito conhecimento. A Mel, que é
-                medrosa, nem percebeu que estava sendo examinada.”
-              </p>
-              <div class="who">
-                <strong>Ana Beatriz S.</strong
-                ><span>Jaderlândia, Ananindeua</span>
-              </div>
-            </div>
-            <div class="vn-card vn-review vn-reveal">
-              <div class="vn-stars">★★★★★</div>
-              <p>
-                “O acompanhamento do Bob, que tem doença renal, é feito com
-                muita atenção. Sinto que nunca estamos sozinhos nessa jornada.”
-              </p>
-              <div class="who">
-                <strong>Fernando L.</strong><span>Reduto, Belém</span>
-              </div>
-            </div>
+            <p
+              class="vr-visually-hidden"
+              id="vr-empty-announcement"
+              role="status"
+              aria-live="polite"
+            >
+              Ainda não há avaliações publicadas.
+            </p>
+            <div
+              class="vr-review-grid"
+              id="vr-review-grid"
+              aria-label="Avaliações dos tutores"
+              aria-live="polite"
+            ></div>
+            <nav
+              class="vr-pagination"
+              id="vr-pagination"
+              aria-label="Paginação das avaliações"
+              hidden
+            ></nav>
+            <dialog
+              class="vr-lightbox"
+              id="vr-photo-lightbox"
+              aria-label="Foto do pet ampliada"
+            >
+              <button
+                class="vr-lightbox-close"
+                id="vr-lightbox-close"
+                type="button"
+                aria-label="Fechar foto"
+              >
+                ×
+              </button>
+              <img id="vr-lightbox-image" alt="" />
+            </dialog>
           </div>
         </div>
       </section>
