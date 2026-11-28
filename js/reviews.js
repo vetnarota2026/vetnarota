@@ -5,15 +5,12 @@
   const GOOGLE_REVIEW_URL = "https://g.page/r/CZmsmcgtV8kBEAI/review";
   // Cada página exibe no máximo seis avaliações.
   const PAGE_SIZE = 6;
-  // O PIN é apenas um controle local; não substitui autenticação no servidor.
-  const ADMIN_PIN = "739204";
   const ADMIN_SESSION_MS = 15 * 60 * 1000;
-  const SUBMISSION_SESSION_KEY = "vr-review-submitted:v2";
 
   const section = document.getElementById("avaliacoes");
   if (!section) return;
 
-  const store = window.VetNaRotaReviewStore;
+  const api = window.VetNaRotaReviewsApi;
   const grid = section.querySelector("#vr-review-grid");
   const pagination = section.querySelector("#vr-pagination");
   const score = section.querySelector("#vr-average-score");
@@ -27,33 +24,67 @@
   const notice = section.querySelector("#vr-notice");
 
   let reviews = [];
-  let storageReady = true;
+  let storageReady = false;
+  let isLoading = true;
   let currentPage = 1;
   let pageTransitioning = false;
   let adminActive = false;
+  let adminPin = "";
   let adminTimer = null;
+  let adminSubmitting = false;
   let pendingDeleteId = "";
   let pendingUndo = null;
   let undoTimer = null;
   let noticeTimer = null;
 
-  function getReviews() {
-    return store.loadReviews();
-  }
-
   function sortReviews(items) {
-    return [...items].sort(
-      (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
-    );
+    if (!Array.isArray(items)) {
+      throw new TypeError("A lista de avaliações recebida não é válida.");
+    }
+
+    return items
+      .map((review) => {
+        if (!review || typeof review !== "object") return null;
+        return {
+          id: String(review.id || ""),
+          rating: Number(review.rating !== undefined ? review.rating : review.nota),
+          tutor: String(review.tutor || review.nomeTutor || ""),
+          patient: String(review.patient || review.nomePaciente || ""),
+          serviceType: String(
+            review.serviceType || review.tipoAtendimento || "",
+          ),
+          comment: String(review.comment || review.comentario || ""),
+          photo: String(review.photo || review.fotoUrl || ""),
+          createdAt: String(review.createdAt || review.data || ""),
+        };
+      })
+      .filter((review) => {
+        return (
+          review &&
+          review.id &&
+          Number.isInteger(review.rating) &&
+          review.rating >= 1 &&
+          review.rating <= 5 &&
+          review.tutor &&
+          review.patient &&
+          review.serviceType &&
+          !Number.isNaN(Date.parse(review.createdAt))
+        );
+      })
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }
 
   function updateSummary() {
     if (!reviews.length) {
       score.textContent = "—";
       averageStars.setAttribute("aria-label", "Nenhuma avaliação publicada");
-      averageCaption.textContent = storageReady
-        ? "seja o primeiro a avaliar"
-        : "Não foi possível carregar as avaliações";
+      if (storageReady) {
+        averageCaption.textContent = "seja o primeiro a avaliar";
+      } else {
+        averageCaption.textContent = isLoading
+          ? "Carregando avaliações..."
+          : "Não foi possível carregar as avaliações";
+      }
       return;
     }
 
@@ -341,22 +372,25 @@
         if (!pendingUndo) return;
         const restoredReview = pendingUndo;
         window.clearTimeout(undoTimer);
-        try {
-          store.saveReviews([...reviews, restoredReview]);
-          reviews = sortReviews(store.loadReviews());
-          currentPage = 1;
-          render();
-          showNotice("Avaliação restaurada.", "", null, 3500);
-        } catch (error) {
-          console.error("Falha ao restaurar avaliação:", error);
-          showNotice(
-            "Não foi possível restaurar a avaliação.",
-            "",
-            null,
-            6000,
-          );
-        }
         pendingUndo = null;
+        (async () => {
+          try {
+            await api.undoDelete(restoredReview.id, adminPin);
+            reviews = sortReviews(await api.listApprovedReviews());
+            currentPage = 1;
+            storageReady = true;
+            render();
+            showNotice("Avaliação restaurada.", "", null, 3500);
+          } catch (error) {
+            console.error("Falha ao restaurar avaliação:", error);
+            showNotice(
+              error.message || "Não foi possível restaurar a avaliação.",
+              "",
+              null,
+              6000,
+            );
+          }
+        })();
       },
       8000,
     );
@@ -381,7 +415,7 @@
     photoLightbox.showModal();
   }
 
-  function deleteReview(reviewId) {
+  async function deleteReview(reviewId) {
     if (!adminActive || !storageReady) return;
     const review = reviews.find((item) => item.id === reviewId);
     if (!review) {
@@ -391,12 +425,11 @@
     }
 
     try {
-      store.saveReviews(reviews.filter((item) => item.id !== reviewId));
-      reviews = sortReviews(store.loadReviews());
+      await api.deleteReview(reviewId, adminPin);
     } catch (error) {
       console.error("Falha ao excluir avaliação:", error);
       showNotice(
-        "Não foi possível excluir a avaliação do armazenamento local.",
+        error.message || "Não foi possível excluir a avaliação.",
         "",
         null,
         6000,
@@ -408,6 +441,7 @@
     const card = [...grid.querySelectorAll(".vr-review-card")].find(
       (item) => item.dataset.reviewId === reviewId,
     );
+    reviews = reviews.filter((item) => item.id !== reviewId);
     deleteDialog.close();
     if (card) card.classList.add("is-removing");
     window.setTimeout(() => {
@@ -418,6 +452,7 @@
 
   function deactivateAdmin() {
     adminActive = false;
+    adminPin = "";
     window.clearTimeout(adminTimer);
     adminTimer = null;
     section.classList.remove("vr-admin-enabled");
@@ -491,96 +526,78 @@
     if (!panel.hidden) section.querySelector("#vr-admin-pin").focus();
   });
 
-  section.querySelector("#vr-admin-panel").addEventListener("submit", (event) => {
+  section.querySelector("#vr-admin-panel").addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (adminSubmitting) return;
     const pinInput = section.querySelector("#vr-admin-pin");
     const error = section.querySelector("#vr-admin-error");
-
-    if (pinInput.value !== ADMIN_PIN) {
-      pinInput.setAttribute("aria-invalid", "true");
-      error.textContent = "PIN incorreto.";
-      pinInput.focus();
-      return;
-    }
-
-    pinInput.removeAttribute("aria-invalid");
+    const submitButton = section.querySelector(".vr-admin-submit");
+    const submittedPin = pinInput.value;
+    adminSubmitting = true;
+    submitButton.disabled = true;
     error.textContent = "";
-    adminActive = true;
-    section.classList.add("vr-admin-enabled");
-    section.querySelector("#vr-admin-toggle").setAttribute(
-      "aria-label",
-      "Desativar modo administrador",
-    );
-    section.querySelector("#vr-admin-toggle").setAttribute(
-      "aria-expanded",
-      "false",
-    );
-    section.querySelector("#vr-admin-panel").hidden = true;
-    pinInput.value = "";
-    window.clearTimeout(adminTimer);
-    adminTimer = window.setTimeout(deactivateAdmin, ADMIN_SESSION_MS);
-    render();
+
+    try {
+      await api.verifyAdminPin(submittedPin);
+      adminPin = submittedPin;
+      pinInput.removeAttribute("aria-invalid");
+      adminActive = true;
+      section.classList.add("vr-admin-enabled");
+      section.querySelector("#vr-admin-toggle").setAttribute(
+        "aria-label",
+        "Desativar modo administrador",
+      );
+      section.querySelector("#vr-admin-toggle").setAttribute(
+        "aria-expanded",
+        "false",
+      );
+      section.querySelector("#vr-admin-panel").hidden = true;
+      pinInput.value = "";
+      window.clearTimeout(adminTimer);
+      adminTimer = window.setTimeout(deactivateAdmin, ADMIN_SESSION_MS);
+      render();
+    } catch (requestError) {
+      pinInput.setAttribute("aria-invalid", "true");
+      error.textContent =
+        requestError.message || "Não foi possível validar o PIN.";
+      pinInput.focus();
+    } finally {
+      adminSubmitting = false;
+      submitButton.disabled = false;
+    }
   });
 
   googleLink.href = GOOGLE_REVIEW_URL;
 
-  try {
-    reviews = sortReviews(getReviews());
-  } catch (error) {
-    storageReady = false;
-    console.error("Falha ao carregar avaliações:", error);
-    emptyAnnouncement.textContent =
-      "Não foi possível carregar as avaliações deste navegador.";
-    showNotice(
-      "Não foi possível carregar as avaliações deste navegador.",
-      "",
-      null,
-      0,
-    );
-  }
-
+  emptyAnnouncement.textContent = "Carregando avaliações...";
   render();
 
-  window.addEventListener("storage", (event) => {
-    if (event.key !== store.storageKey) return;
-    try {
-      reviews = sortReviews(getReviews());
+  api
+    .listApprovedReviews()
+    .then((items) => {
+      reviews = sortReviews(items);
       storageReady = true;
+      isLoading = false;
+      emptyAnnouncement.textContent = reviews.length
+        ? `${reviews.length} avaliações publicadas.`
+        : "Ainda não há avaliações publicadas.";
       render();
-    } catch (error) {
+    })
+    .catch((error) => {
+      reviews = [];
       storageReady = false;
-      console.error("Falha ao atualizar avaliações:", error);
-      showNotice("Não foi possível atualizar as avaliações.", "", null, 0);
-      updateSummary();
-    }
-  });
-
-  let submissionInfo = null;
-  try {
-    const rawSubmission =
-      window.sessionStorage.getItem(SUBMISSION_SESSION_KEY) || "";
-    if (rawSubmission) {
-      submissionInfo = JSON.parse(rawSubmission);
-      window.sessionStorage.removeItem(SUBMISSION_SESSION_KEY);
-    }
-  } catch (error) {
-    console.error("Não foi possível ler a confirmação da avaliação:", error);
-  }
-
-  if (submissionInfo && submissionInfo.id) {
-    const newCard = [...grid.querySelectorAll(".vr-review-card")].find(
-      (card) => card.dataset.reviewId === submissionInfo.id,
-    );
-    if (newCard) newCard.classList.add("is-new");
-    showNotice(
-      submissionInfo.photoOmitted
-        ? "Obrigada pela sua avaliação! A foto não foi salva por falta de espaço."
-        : "Obrigada pela sua avaliação!",
-      "",
-      null,
-      6000,
-    );
-  }
+      isLoading = false;
+      console.error("Falha ao carregar avaliações aprovadas:", error);
+      emptyAnnouncement.textContent =
+        "Não foi possível carregar as avaliações agora.";
+      render();
+      showNotice(
+        "Não foi possível carregar as avaliações agora. Tente novamente mais tarde.",
+        "",
+        null,
+        0,
+      );
+    });
 
   if (window.location.hash === "#avaliacoes") {
     window.requestAnimationFrame(() => {

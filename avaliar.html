@@ -20,7 +20,7 @@
     <script>
       document.documentElement.classList.add("js");
     </script>
-    <script src="js/reviews-store.js" defer></script>
+    <script src="js/reviews-api.js" defer></script>
     <script src="js/evaluate-page.js" defer></script>
     <script src="js/review-form.js" defer></script>
   </head>
@@ -142,6 +142,17 @@
         </div>
 
         <form id="review-form" novalidate>
+          <div class="vr-visually-hidden" aria-hidden="true">
+            <label for="review-website">Não preencha este campo</label>
+            <input
+              id="review-website"
+              name="website"
+              type="text"
+              tabindex="-1"
+              autocomplete="off"
+            />
+          </div>
+
           <fieldset class="vr-form-field vr-rating-field">
             <legend>Sua nota <span aria-hidden="true">*</span></legend>
             <div
@@ -262,7 +273,7 @@
               rows="5"
               maxlength="150"
               placeholder="Conte em poucas palavras como foi o atendimento"
-              aria-describedby="comment-count"
+              aria-describedby="comment-error comment-count"
             ></textarea>
             <div class="vr-comment-meta">
               <p class="vr-field-error" id="comment-error" aria-live="polite"></p>
@@ -331,6 +342,16 @@
             Enviar avaliação
           </button>
         </form>
+        <div
+          class="vr-notice"
+          id="review-success"
+          role="status"
+          aria-live="polite"
+          tabindex="-1"
+          hidden
+        >
+          Avaliação enviada! Ela será publicada no site após a revisão da nossa equipe.
+        </div>
       </section>
     </main>
 

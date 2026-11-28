@@ -6,9 +6,18 @@
   const PHOTO_QUALITY = 0.7;
   // Edite aqui o limite de caracteres do comentário.
   const COMMENT_MAX_LENGTH = 150;
-  const SUBMISSION_SESSION_KEY = "vr-review-submitted:v2";
+  const SERVICE_TYPES = [
+    "Consulta geral",
+    "Microchip",
+    "Vacina",
+    "Consulta pediátrica",
+    "Atestado de viagem",
+    "Aplicação de medicamento",
+    "Consulta de endocrinologia",
+    "Coleta de exames",
+  ];
 
-  const store = window.VetNaRotaReviewStore;
+  const api = window.VetNaRotaReviewsApi;
   const form = document.getElementById("review-form");
   const tutorInput = document.getElementById("review-tutor");
   const patientInput = document.getElementById("review-patient");
@@ -20,6 +29,8 @@
   const photoPreviewImage = document.getElementById("photo-preview-image");
   const submitButton = document.getElementById("review-submit");
   const formError = document.getElementById("form-error");
+  const successMessage = document.getElementById("review-success");
+  const honeypotInput = document.getElementById("review-website");
   const ratingInputs = [
     ...form.querySelectorAll('input[name="rating"]'),
   ];
@@ -56,7 +67,7 @@
   }
 
   function validateService() {
-    const valid = store.serviceTypes.includes(serviceSelect.value);
+    const valid = SERVICE_TYPES.includes(serviceSelect.value);
     setFieldError(
       serviceSelect,
       document.getElementById("service-error"),
@@ -194,25 +205,8 @@
     });
   }
 
-  function isQuotaError(error) {
-    return (
-      error &&
-      (error.name === "QuotaExceededError" ||
-        error.name === "NS_ERROR_DOM_QUOTA_REACHED")
-    );
-  }
-
-  function makeReviewId() {
-    if (window.crypto && typeof window.crypto.randomUUID === "function") {
-      return window.crypto.randomUUID();
-    }
-    return `vr-${Date.now().toString(36)}-${Math.random()
-      .toString(36)
-      .slice(2, 10)}`;
-  }
-
   serviceSelect.replaceChildren(
-    ...store.serviceTypes.map((serviceType) => {
+    ...SERVICE_TYPES.map((serviceType) => {
       const option = document.createElement("option");
       option.value = serviceType;
       option.textContent = serviceType;
@@ -341,45 +335,26 @@
         photo = await (photoTask || compressPhoto(photoInput.files[0]));
       }
 
-      const review = {
-        id: makeReviewId(),
+      const result = await api.submitReview({
         rating: getSelectedRating(),
         tutor: tutorInput.value.trim(),
         patient: patientInput.value.trim(),
         serviceType: serviceSelect.value,
         comment: commentInput.value.trim(),
         photo: photo || "",
-        createdAt: new Date().toISOString(),
-      };
-      const existingReviews = store.loadReviews();
-      let photoOmitted = false;
-
-      try {
-        store.saveReviews([review, ...existingReviews]);
-      } catch (error) {
-        if (!review.photo || !isQuotaError(error)) throw error;
-
-        review.photo = "";
-        photoOmitted = true;
-        try {
-          store.saveReviews([review, ...existingReviews]);
-        } catch (retryError) {
-          console.error("Falha ao salvar avaliação sem foto:", retryError);
-          throw new Error(
-            "Não foi possível salvar. O armazenamento está cheio; tente novamente mais tarde.",
-          );
-        }
+        consent: document.getElementById("review-consent").checked,
+        honeypot: honeypotInput.value,
+      });
+      if (!result || result.ok !== true) {
+        throw new Error("Não foi possível registrar sua avaliação.");
       }
 
-      try {
-        window.sessionStorage.setItem(
-          SUBMISSION_SESSION_KEY,
-          JSON.stringify({ id: review.id, photoOmitted }),
-        );
-      } catch (error) {
-        console.error("Não foi possível preparar a confirmação da avaliação:", error);
-      }
-      window.location.href = "index.html#avaliacoes";
+      form.hidden = true;
+      successMessage.hidden = false;
+      successMessage.classList.add("is-visible");
+      successMessage.textContent =
+        "Avaliação enviada! Ela será publicada no site após a revisão da nossa equipe.";
+      successMessage.focus();
     } catch (error) {
       console.error("Falha ao publicar avaliação:", error);
       formError.textContent =

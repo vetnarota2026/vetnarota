@@ -253,6 +253,10 @@
   display: grid;
   gap: 16px;
 }
+#review-form[hidden],
+#review-success[hidden] {
+  display: none;
+}
 .vr-form-field,
 .vr-consent-field {
   min-width: 0;

@@ -1,0 +1,827 @@
+"use strict";
+
+const REVIEW_SHEET_NAME_ = "Avaliações";
+const CONFIG_SHEET_NAME_ = "Config";
+const TIME_ZONE_ = "America/Sao_Paulo";
+const MAX_PHOTO_BYTES_ = 8 * 1024 * 1024;
+const APPROVAL_LINK_TTL_MS_ = 7 * 24 * 60 * 60 * 1000;
+const ADMIN_LOCKOUT_MS_ = 5 * 60 * 1000;
+const ADMIN_ATTEMPT_PROPERTY_ = "VR_ADMIN_ATTEMPTS";
+const SPREADSHEET_ID_PROPERTY_ = "VR_SPREADSHEET_ID";
+const REVIEW_HEADERS_ = [
+  "ID",
+  "Data e hora do envio",
+  "Status",
+  "Nota",
+  "Nome do tutor",
+  "Nome do paciente",
+  "Tipo de atendimento",
+  "Comentário",
+  "Foto (URL)",
+  "Aprovado em",
+  "Recusado em",
+  "Observação interna",
+];
+const CONFIG_KEYS_ = [
+  "ADMIN_EMAILS",
+  "SITE_URL",
+  "NOME_CLINICA",
+  "ID_DA_PASTA_FOTOS",
+  "SEGREDO",
+  "PIN_ADMIN",
+];
+const SERVICE_TYPES_ = [
+  "Consulta geral",
+  "Microchip",
+  "Vacina",
+  "Consulta pediátrica",
+  "Atestado de viagem",
+  "Aplicação de medicamento",
+  "Consulta de endocrinologia",
+  "Coleta de exames",
+];
+
+function setupReviewsSpreadsheet() {
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (!spreadsheet) {
+    throw new Error("Vincule este projeto do Apps Script à planilha primeiro.");
+  }
+  PropertiesService.getScriptProperties().setProperty(
+    SPREADSHEET_ID_PROPERTY_,
+    spreadsheet.getId(),
+  );
+  spreadsheet.rename("Avaliações Vet na Rota");
+
+  const reviewsSheet = getOrCreateSheet_(spreadsheet, REVIEW_SHEET_NAME_);
+  ensureHeaders_(reviewsSheet, REVIEW_HEADERS_);
+  reviewsSheet.setFrozenRows(1);
+  reviewsSheet
+    .getRange(1, 1, 1, REVIEW_HEADERS_.length)
+    .setBackground("#264E36")
+    .setFontColor("#FFFFFF")
+    .setFontWeight("bold");
+  ["B:B", "J:K"].forEach((range) => {
+    reviewsSheet.getRange(range).setNumberFormat("@");
+  });
+  const statusRule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(["Pendente", "Aprovado", "Recusado", "Excluído"], true)
+    .setAllowInvalid(false)
+    .build();
+  reviewsSheet
+    .getRange(2, 3, Math.max(reviewsSheet.getMaxRows() - 1, 1), 1)
+    .setDataValidation(statusRule);
+
+  const configSheet = getOrCreateSheet_(spreadsheet, CONFIG_SHEET_NAME_);
+  ensureHeaders_(configSheet, ["Chave", "Valor"]);
+  const existingKeys = configSheet.getLastRow() > 1
+    ? configSheet.getRange(2, 1, configSheet.getLastRow() - 1, 1)
+      .getValues()
+      .flat()
+      .map(String)
+    : [];
+
+  CONFIG_KEYS_.forEach((key) => {
+    if (!existingKeys.includes(key)) {
+      configSheet.appendRow([key, key === "NOME_CLINICA" ? "Vet na Rota" : ""]);
+    }
+  });
+  configSheet.setFrozenRows(1);
+  configSheet
+    .getRange(1, 1, 1, 2)
+    .setBackground("#264E36")
+    .setFontColor("#FFFFFF")
+    .setFontWeight("bold");
+  configSheet.getRange("B:B").setNumberFormat("@");
+
+  if (!getConfigValue_("SEGREDO")) {
+    setConfigValue_("SEGREDO", `${Utilities.getUuid()}${Utilities.getUuid()}`);
+  }
+  if (!getConfigValue_("ID_DA_PASTA_FOTOS")) {
+    const folders = DriveApp.getFoldersByName("Avaliações - Fotos");
+    const folder = folders.hasNext()
+      ? folders.next()
+      : DriveApp.createFolder("Avaliações - Fotos");
+    setConfigValue_("ID_DA_PASTA_FOTOS", folder.getId());
+  }
+
+  installDailyPendingTrigger();
+  return "Abas, cabeçalhos, pasta de fotos e alerta diário configurados.";
+}
+
+function installDailyPendingTrigger() {
+  ScriptApp.getProjectTriggers()
+    .filter((trigger) => trigger.getHandlerFunction() === "alertOlderPendingReviews")
+    .forEach((trigger) => ScriptApp.deleteTrigger(trigger));
+
+  ScriptApp.newTrigger("alertOlderPendingReviews")
+    .timeBased()
+    .everyDays(1)
+    .atHour(9)
+    .inTimezone(TIME_ZONE_)
+    .create();
+}
+
+function doPost(e) {
+  try {
+    const request = parseRequest_(e);
+    const action = String(request.action || "submit");
+
+    if (action === "submit") return submitReview_(request);
+    if (action === "verificarPin") {
+      checkAdminPin_(request.pin);
+      return jsonOutput_({ ok: true });
+    }
+    if (action === "excluir") {
+      checkAdminPin_(request.pin);
+      return jsonOutput_(changeReviewStatus_(request.id, "Excluído"));
+    }
+    if (action === "desfazerExclusao") {
+      checkAdminPin_(request.pin);
+      return jsonOutput_(changeReviewStatus_(request.id, "Aprovado", true));
+    }
+
+    return jsonOutput_({ ok: false, error: "Ação não reconhecida." });
+  } catch (error) {
+    console.error("Erro no endpoint de avaliações:", error);
+    return jsonOutput_({
+      ok: false,
+      error: error.message || "Não foi possível concluir a solicitação.",
+    });
+  }
+}
+
+function doGet(e) {
+  const action = String((e && e.parameter && e.parameter.action) || "");
+
+  try {
+    if (action === "lista") {
+      return jsonOutput_(getApprovedReviews_());
+    }
+
+    if (action === "aprovar" || action === "recusar") {
+      const id = String(e.parameter.id || "");
+      const expiresAt = Number(e.parameter.exp || 0);
+      const signature = String(e.parameter.sig || "");
+
+      if (!verifyApprovalSignature_(id, action, expiresAt, signature)) {
+        return htmlOutput_(
+          "Link inválido ou expirado",
+          "Este link não é válido ou já expirou. Nenhuma alteração foi feita.",
+        );
+      }
+
+      const nextStatus = action === "aprovar" ? "Aprovado" : "Recusado";
+      const result = changeReviewStatus_(id, nextStatus);
+      const siteUrl = getConfigValue_("SITE_URL");
+      const link = nextStatus === "Aprovado" && siteUrl
+        ? `<p><a class="button" href="${escapeHtml_(siteUrl)}#avaliacoes">Ver avaliações no site</a></p>`
+        : "";
+      return htmlOutput_(result.title, `${escapeHtml_(result.message)}${link}`);
+    }
+
+    return htmlOutput_("Vet na Rota", "Endpoint de avaliações ativo.");
+  } catch (error) {
+    console.error("Erro ao processar link de avaliação:", error);
+    return htmlOutput_(
+      "Não foi possível concluir",
+      "Ocorreu um erro ao atualizar a avaliação. Tente novamente ou confira a planilha.",
+    );
+  }
+}
+
+function submitReview_(request) {
+  if (String(request.honeypot || "").trim()) {
+    return jsonOutput_({ ok: true, accepted: true });
+  }
+
+  const review = validateSubmission_(request);
+  const id = `${Date.now()}-${Utilities.getUuid().slice(0, 8)}`;
+  const submittedAt = formatTimestamp_(new Date());
+  let photoUrl = "";
+  let internalNote = "";
+
+  if (review.photo) {
+    try {
+      photoUrl = saveReviewPhoto_(review.photo, id, review.patient);
+    } catch (error) {
+      internalNote = `Foto não salva: ${String(error.message || error).slice(0, 400)}`;
+      console.error("Falha ao salvar foto da avaliação:", error);
+    }
+  }
+
+  const sheet = getReviewsSheet_();
+  const row = [
+    id,
+    submittedAt,
+    "Pendente",
+    review.rating,
+    safeCellText_(review.tutor),
+    safeCellText_(review.patient),
+    review.serviceType,
+    safeCellText_(review.comment),
+    photoUrl,
+    "",
+    "",
+    internalNote,
+  ];
+
+  let rowNumber;
+  const appendLock = LockService.getScriptLock();
+  appendLock.waitLock(10000);
+  try {
+    sheet.appendRow(row);
+    rowNumber = sheet.getLastRow();
+  } catch (error) {
+    if (photoUrl) trashPhotoFromUrl_(photoUrl);
+    throw new Error("Não foi possível gravar a avaliação na planilha.");
+  } finally {
+    appendLock.releaseLock();
+  }
+
+  let notificationSent = true;
+  try {
+    sendPendingReviewEmail_(review, id, submittedAt, photoUrl);
+  } catch (error) {
+    notificationSent = false;
+    try {
+      appendInternalNote_(
+        rowNumber,
+        `Aviso por e-mail não enviado: ${String(error.message || error).slice(0, 350)}`,
+      );
+    } catch (noteError) {
+      console.error("Falha ao registrar erro do e-mail na planilha:", noteError);
+    }
+    console.error("Falha ao enviar aviso de nova avaliação:", error);
+  }
+
+  return jsonOutput_({ ok: true, id: id, notificationSent: notificationSent });
+}
+
+function validateSubmission_(request) {
+  const rating = Number(request.rating);
+  const tutor = typeof request.tutor === "string" ? request.tutor.trim() : "";
+  const patient = typeof request.patient === "string" ? request.patient.trim() : "";
+  const serviceType = typeof request.serviceType === "string"
+    ? request.serviceType
+    : "";
+  const comment = typeof request.comment === "string"
+    ? request.comment.trim()
+    : "";
+  const photo = typeof request.photo === "string" ? request.photo : "";
+  const consent = request.consent === true || String(request.consent) === "true";
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error("Selecione uma nota válida de 1 a 5.");
+  }
+  if (!tutor) throw new Error("Informe o nome do tutor.");
+  if (!patient) throw new Error("Informe o nome do paciente.");
+  if (!SERVICE_TYPES_.includes(serviceType)) {
+    throw new Error("Selecione um tipo de atendimento válido.");
+  }
+  if (comment.length > 150) {
+    throw new Error("O comentário deve ter no máximo 150 caracteres.");
+  }
+  if (!consent) throw new Error("Confirme a autorização para publicar.");
+
+  return {
+    rating: rating,
+    tutor: tutor,
+    patient: patient,
+    serviceType: serviceType,
+    comment: comment,
+    photo: photo,
+  };
+}
+
+function saveReviewPhoto_(dataUrl, reviewId, patientName) {
+  const match = dataUrl.match(
+    /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\r\n]+)$/i,
+  );
+  if (!match) throw new Error("Formato de foto inválido; use JPG, PNG ou WEBP.");
+
+  const mimeType = match[1].toLowerCase();
+  const bytes = Utilities.base64Decode(match[2].replace(/\s/g, ""));
+  if (!bytes.length || bytes.length > MAX_PHOTO_BYTES_) {
+    throw new Error("A foto deve ter no máximo 8 MB.");
+  }
+  if (!matchesImageSignature_(bytes, mimeType)) {
+    throw new Error("O conteúdo enviado não é uma imagem válida.");
+  }
+
+  const folderId = getConfigValue_("ID_DA_PASTA_FOTOS");
+  if (!folderId) throw new Error("Configure ID_DA_PASTA_FOTOS na aba Config.");
+
+  const extension = mimeType === "image/jpeg"
+    ? "jpg"
+    : mimeType.split("/")[1];
+  const filename = `${reviewId}-${slugify_(patientName)}.${extension}`;
+  const folder = DriveApp.getFolderById(folderId);
+  const file = folder.createFile(Utilities.newBlob(bytes, mimeType, filename));
+
+  try {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (error) {
+    file.setTrashed(true);
+    throw new Error(
+      "O Google Drive não permitiu liberar a foto com acesso por link.",
+    );
+  }
+
+  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(file.getId())}&sz=w800`;
+}
+
+function sendPendingReviewEmail_(review, id, submittedAt, photoUrl) {
+  // Edite os destinatários na coluna ADMIN_EMAILS da aba Config.
+  const config = getConfig_();
+  const recipients = String(config.ADMIN_EMAILS || "")
+    .split(",")
+    .map((email) => email.trim())
+    .filter(Boolean);
+  if (!recipients.length) throw new Error("ADMIN_EMAILS não está preenchido.");
+  recipients.forEach((email) => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error("ADMIN_EMAILS contém um endereço inválido.");
+    }
+  });
+
+  const appUrl = ScriptApp.getService().getUrl();
+  if (!appUrl) throw new Error("Publique o projeto como Web App primeiro.");
+
+  const approveUrl = createDecisionUrl_(appUrl, "aprovar", id);
+  const rejectUrl = createDecisionUrl_(appUrl, "recusar", id);
+  const clinicName = String(config.NOME_CLINICA || "Vet na Rota");
+  const photoHtml = photoUrl
+    ? `<p style="margin:22px 0"><img src="${escapeHtml_(photoUrl)}" alt="Foto enviada" width="160" style="display:block;width:160px;height:160px;object-fit:cover;border-radius:14px"></p>`
+    : "";
+  const commentHtml = review.comment
+    ? `<blockquote style="margin:24px 0;padding:4px 0 4px 18px;border-left:3px solid #264E36;color:#264E36;font-family:Georgia,serif;font-size:18px;line-height:1.55">“${escapeHtml_(review.comment)}”</blockquote>`
+    : "<p style=\"color:#52665a\">Nenhum comentário enviado.</p>";
+  const stars = "★".repeat(review.rating) + "☆".repeat(5 - review.rating);
+  const htmlBody = `
+    <div style="margin:0;background:#E8EFE3;padding:28px 12px;color:#264E36;font-family:Arial,sans-serif">
+      <div style="max-width:680px;margin:0 auto 18px;background:#fff;border-radius:12px;padding:18px 22px">
+        <strong style="font-size:16px">${escapeHtml_(clinicName)}</strong>
+        <span style="float:right;color:#5a6c61;font-size:13px">para administradores</span>
+      </div>
+      <div style="max-width:680px;margin:0 auto;background:#fff;border-radius:18px;padding:28px">
+        <div style="background:#E8EFE3;border-radius:14px;padding:26px">
+          <p style="margin:0 0 10px;color:#527060;font-size:13px;font-weight:bold;letter-spacing:1.4px">NOVA AVALIAÇÃO</p>
+          <h1 style="margin:0;color:#174735;font-family:Georgia,serif;font-size:34px;line-height:1.2">Uma avaliação aguardando aprovação</h1>
+          <p style="margin:12px 0 24px;color:#52665a;font-size:17px">Revise e escolha publicar ou recusar.</p>
+          <table role="presentation" style="width:100%;border-collapse:collapse;background:rgba(255,255,255,.32);border-radius:12px;overflow:hidden">
+            <tr><td style="padding:12px 14px;border-bottom:1px solid #d6e0d4;color:#607267">Nota</td><td style="padding:12px 14px;border-bottom:1px solid #d6e0d4;color:#E8AC75;font-size:21px">${stars}</td></tr>
+            <tr><td style="padding:12px 14px;border-bottom:1px solid #d6e0d4;color:#607267">Tutor</td><td style="padding:12px 14px;border-bottom:1px solid #d6e0d4">${escapeHtml_(review.tutor)}</td></tr>
+            <tr><td style="padding:12px 14px;border-bottom:1px solid #d6e0d4;color:#607267">Paciente</td><td style="padding:12px 14px;border-bottom:1px solid #d6e0d4">${escapeHtml_(review.patient)}</td></tr>
+            <tr><td style="padding:12px 14px;border-bottom:1px solid #d6e0d4;color:#607267">Atendimento</td><td style="padding:12px 14px;border-bottom:1px solid #d6e0d4">${escapeHtml_(review.serviceType)}</td></tr>
+            <tr><td style="padding:12px 14px;color:#607267">Enviada em</td><td style="padding:12px 14px">${escapeHtml_(formatDateForDisplay_(submittedAt))}</td></tr>
+          </table>
+          ${photoHtml}
+          ${commentHtml}
+          <h2 style="margin:26px 0 14px;color:#174735;font-size:21px">Publicar esta avaliação no site?</h2>
+          <div style="margin:0 0 24px">
+            <a href="${escapeHtml_(approveUrl)}" style="display:inline-block;min-width:190px;margin:0 12px 10px 0;padding:16px 22px;border-radius:999px;background:#264E36;color:#fff;text-align:center;text-decoration:none;font-weight:bold">Aprovar</a>
+            <a href="${escapeHtml_(rejectUrl)}" style="display:inline-block;min-width:190px;padding:16px 22px;border:1px solid #8E2F2F;border-radius:999px;background:#fff;color:#8E2F2F;text-align:center;text-decoration:none;font-weight:bold">Recusar</a>
+          </div>
+          <hr style="border:0;border-top:1px solid #d6e0d4;margin:28px 0 16px">
+          <p style="margin:0;color:#607267;font-size:13px;line-height:1.6">A avaliação só aparece no site depois de aprovada.<br>Você recebeu este e-mail porque é administrador do site.</p>
+        </div>
+      </div>
+    </div>`;
+  const plainBody = [
+    "Uma avaliação aguarda aprovação.",
+    `Nota: ${review.rating}/5`,
+    `Tutor: ${review.tutor}`,
+    `Paciente: ${review.patient}`,
+    `Atendimento: ${review.serviceType}`,
+    `Data: ${formatDateForDisplay_(submittedAt)}`,
+    `Comentário: ${review.comment || "Nenhum comentário enviado."}`,
+    `Aprovar: ${approveUrl}`,
+    `Recusar: ${rejectUrl}`,
+    "A avaliação só aparece no site depois de aprovada.",
+  ].join("\n");
+
+  const email = {
+    to: recipients[0],
+    subject: "[Vet na Rota] Nova avaliação aguardando aprovação",
+    body: plainBody,
+    htmlBody: htmlBody,
+    name: clinicName,
+  };
+  if (recipients.length > 1) email.bcc = recipients.slice(1).join(",");
+  MailApp.sendEmail(email);
+}
+
+function createDecisionUrl_(baseUrl, action, id) {
+  const expiresAt = Date.now() + APPROVAL_LINK_TTL_MS_;
+  const signature = signApprovalAction_(id, action, expiresAt);
+  return `${baseUrl}?action=${encodeURIComponent(action)}&id=${encodeURIComponent(id)}&exp=${expiresAt}&sig=${encodeURIComponent(signature)}`;
+}
+
+function signApprovalAction_(id, action, expiresAt) {
+  // SEGREDO fica apenas na aba Config; nunca o copie para o site.
+  const secret = getConfigValue_("SEGREDO");
+  if (!secret) throw new Error("SEGREDO não está configurado na aba Config.");
+
+  const payload = `${action}:${id}:${expiresAt}`;
+  const digest = Utilities.computeHmacSha256Signature(
+    payload,
+    secret,
+    Utilities.Charset.UTF_8,
+  );
+  return Utilities.base64EncodeWebSafe(digest).replace(/=+$/, "");
+}
+
+function verifyApprovalSignature_(id, action, expiresAt, receivedSignature) {
+  if (
+    !id ||
+    !Number.isFinite(expiresAt) ||
+    expiresAt <= Date.now() ||
+    !receivedSignature
+  ) {
+    return false;
+  }
+
+  try {
+    const expected = signApprovalAction_(id, action, expiresAt);
+    return constantTimeEquals_(expected, receivedSignature);
+  } catch (error) {
+    return false;
+  }
+}
+
+// A exclusão definitiva também pode ser feita na planilha: mude Status para "Excluído".
+function changeReviewStatus_(id, nextStatus, allowUndo) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getReviewsSheet_();
+    const rowNumber = findReviewRow_(sheet, String(id || ""));
+    if (!rowNumber) {
+      throw new Error("A avaliação não foi encontrada.");
+    }
+
+    const currentStatus = String(sheet.getRange(rowNumber, 3).getValue());
+    if (currentStatus === nextStatus) {
+      return {
+        ok: true,
+        title: nextStatus === "Aprovado" ? "Avaliação já aprovada" : "Avaliação já recusada",
+        message: nextStatus === "Aprovado"
+          ? "Esta avaliação já foi aprovada e está publicada no site."
+          : "Esta avaliação já foi recusada e não será publicada.",
+      };
+    }
+
+    const allowed = (
+      (nextStatus === "Aprovado" || nextStatus === "Recusado") &&
+      currentStatus === "Pendente"
+    ) || (
+      nextStatus === "Excluído" &&
+      currentStatus === "Aprovado"
+    ) || (
+      nextStatus === "Aprovado" &&
+      currentStatus === "Excluído" &&
+      allowUndo === true
+    );
+    if (!allowed) {
+      return {
+        ok: false,
+        title: "Status não alterado",
+        message: "Esta avaliação não está em um estado que permita essa ação.",
+      };
+    }
+
+    const timestamp = formatTimestamp_(new Date());
+    sheet.getRange(rowNumber, 3).setValue(nextStatus);
+    sheet.getRange(rowNumber, 10).setValue(nextStatus === "Aprovado" ? timestamp : "");
+    sheet.getRange(rowNumber, 11).setValue(nextStatus === "Recusado" ? timestamp : "");
+
+    const messages = {
+      Aprovado: {
+        title: "Avaliação aprovada e publicada no site",
+        message: "Avaliação aprovada e publicada no site.",
+      },
+      Recusado: {
+        title: "Avaliação recusada",
+        message: "Avaliação recusada, não será publicada.",
+      },
+      Excluído: {
+        title: "Avaliação excluída",
+        message: "A avaliação deixou de aparecer no site.",
+      },
+    };
+    return Object.assign({ ok: true }, messages[nextStatus]);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getApprovedReviews_() {
+  const sheet = getReviewsSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+
+  return sheet
+    .getRange(2, 1, lastRow - 1, REVIEW_HEADERS_.length)
+    .getValues()
+    .filter((row) => String(row[2]) === "Aprovado")
+    .map((row) => ({
+      id: String(row[0]),
+      nota: Number(row[3]),
+      nomeTutor: String(row[4]),
+      nomePaciente: String(row[5]),
+      tipoAtendimento: String(row[6]),
+      comentario: String(row[7]),
+      fotoUrl: String(row[8] || ""),
+      data: String(row[1]),
+    }))
+    .sort((a, b) => Date.parse(b.data) - Date.parse(a.data));
+}
+
+function alertOlderPendingReviews() {
+  const recipients = String(getConfigValue_("ADMIN_EMAILS") || "")
+    .split(",")
+    .map((email) => email.trim())
+    .filter(Boolean);
+  if (!recipients.length) return;
+
+  const sheet = getReviewsSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+
+  const now = new Date();
+  const todayKey = Utilities.formatDate(now, TIME_ZONE_, "yyyy-MM-dd");
+  const cutoff = now.getTime() - 3 * 24 * 60 * 60 * 1000;
+  const properties = PropertiesService.getScriptProperties();
+  const oldPending = sheet
+    .getRange(2, 1, lastRow - 1, REVIEW_HEADERS_.length)
+    .getValues()
+    .filter((row) => {
+      if (String(row[2]) !== "Pendente") return false;
+      const submittedAt = new Date(row[1]).getTime();
+      const alertKey = `VR_PENDING_ALERT_${String(row[0])}`;
+      return submittedAt < cutoff && properties.getProperty(alertKey) !== todayKey;
+    });
+
+  if (!oldPending.length) return;
+
+  const clinicName = getConfigValue_("NOME_CLINICA") || "Vet na Rota";
+  const lines = oldPending.map((row) =>
+    `${row[0]} — ${row[4]} / ${row[5]}, enviada em ${formatDateForDisplay_(row[1])}`,
+  );
+  const body = [
+    `${oldPending.length} avaliação(ões) aguardam aprovação há mais de 3 dias:`,
+    "",
+    ...lines,
+  ].join("\n");
+  const email = {
+    to: recipients[0],
+    subject: `[${clinicName}] Avaliações aguardando aprovação há mais de 3 dias`,
+    body: body,
+  };
+  if (recipients.length > 1) email.bcc = recipients.slice(1).join(",");
+  MailApp.sendEmail(email);
+
+  oldPending.forEach((row) => {
+    properties.setProperty(`VR_PENDING_ALERT_${String(row[0])}`, todayKey);
+  });
+}
+
+function checkAdminPin_(providedPin) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    const properties = PropertiesService.getScriptProperties();
+    const now = Date.now();
+    let attempts = {};
+    try {
+      attempts = JSON.parse(properties.getProperty(ADMIN_ATTEMPT_PROPERTY_) || "{}");
+    } catch (error) {
+      attempts = {};
+    }
+
+    if (Number(attempts.blockedUntil || 0) > now) {
+      throw new Error("Muitas tentativas. Tente novamente em alguns minutos.");
+    }
+
+    const expectedPin = getConfigValue_("PIN_ADMIN");
+    if (!expectedPin) throw new Error("PIN_ADMIN não está configurado na aba Config.");
+
+    if (String(providedPin || "") !== expectedPin) {
+      const count = Number(attempts.count || 0) + 1;
+      if (count >= 3) {
+        properties.setProperty(
+          ADMIN_ATTEMPT_PROPERTY_,
+          JSON.stringify({ count: 0, blockedUntil: now + ADMIN_LOCKOUT_MS_ }),
+        );
+        throw new Error("Três tentativas incorretas. Acesso bloqueado por 5 minutos.");
+      }
+      properties.setProperty(
+        ADMIN_ATTEMPT_PROPERTY_,
+        JSON.stringify({ count: count, blockedUntil: 0 }),
+      );
+      throw new Error("PIN incorreto.");
+    }
+
+    properties.deleteProperty(ADMIN_ATTEMPT_PROPERTY_);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function parseRequest_(e) {
+  const contents = e && e.postData && e.postData.contents;
+  if (!contents) throw new Error("Requisição vazia.");
+  try {
+    const request = JSON.parse(contents);
+    if (!request || typeof request !== "object" || Array.isArray(request)) {
+      throw new Error("Formato inválido.");
+    }
+    return request;
+  } catch (error) {
+    throw new Error("Não foi possível ler os dados enviados.");
+  }
+}
+
+function getReviewsSheet_() {
+  const sheet = getSpreadsheet_().getSheetByName(REVIEW_SHEET_NAME_);
+  if (!sheet) throw new Error("A aba Avaliações não existe. Execute setupReviewsSpreadsheet().");
+  return sheet;
+}
+
+function getSpreadsheet_() {
+  const spreadsheetId = PropertiesService.getScriptProperties().getProperty(
+    SPREADSHEET_ID_PROPERTY_,
+  );
+  if (spreadsheetId) return SpreadsheetApp.openById(spreadsheetId);
+
+  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (activeSpreadsheet) return activeSpreadsheet;
+  throw new Error("Execute setupReviewsSpreadsheet() para vincular a planilha.");
+}
+
+function getOrCreateSheet_(spreadsheet, name) {
+  let sheet = spreadsheet.getSheetByName(name);
+  if (sheet) return sheet;
+
+  const emptySheet = spreadsheet
+    .getSheets()
+    .find((candidate) =>
+      !spreadsheet.getSheetByName(name) &&
+      candidate.getLastRow() === 0 &&
+      candidate.getLastColumn() === 0,
+    );
+  if (emptySheet) {
+    emptySheet.setName(name);
+    return emptySheet;
+  }
+  return spreadsheet.insertSheet(name);
+}
+
+function ensureHeaders_(sheet, headers) {
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    return;
+  }
+
+  if (sheet.getLastColumn() > headers.length) {
+    throw new Error(`A aba ${sheet.getName()} contém colunas além das esperadas.`);
+  }
+  const current = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
+  if (current.map(String).join("\u001f") !== headers.join("\u001f")) {
+    throw new Error(`O cabeçalho da aba ${sheet.getName()} não corresponde ao formato esperado.`);
+  }
+}
+
+function getConfig_() {
+  const sheet = getSpreadsheet_().getSheetByName(CONFIG_SHEET_NAME_);
+  if (!sheet || sheet.getLastRow() < 2) {
+    throw new Error("A aba Config não está configurada.");
+  }
+
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getValues();
+  return values.reduce((config, row) => {
+    const key = String(row[0] || "").trim();
+    if (key) config[key] = String(row[1] || "").trim();
+    return config;
+  }, {});
+}
+
+function getConfigValue_(key) {
+  return getConfig_()[key] || "";
+}
+
+function setConfigValue_(key, value) {
+  const sheet = getSpreadsheet_().getSheetByName(CONFIG_SHEET_NAME_);
+  if (!sheet) throw new Error("A aba Config não existe.");
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    const keys = sheet.getRange(2, 1, lastRow - 1, 1).getValues().flat();
+    const index = keys.findIndex((candidate) => String(candidate).trim() === key);
+    if (index >= 0) {
+      sheet.getRange(index + 2, 2).setValue(value);
+      return;
+    }
+  }
+  sheet.appendRow([key, value]);
+}
+
+function findReviewRow_(sheet, id) {
+  if (!id || sheet.getLastRow() < 2) return 0;
+  const ids = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
+  const index = ids.findIndex((row) => String(row[0]) === id);
+  return index < 0 ? 0 : index + 2;
+}
+
+function appendInternalNote_(rowNumber, note) {
+  const sheet = getReviewsSheet_();
+  const cell = sheet.getRange(rowNumber, 12);
+  const current = String(cell.getValue() || "");
+  cell.setValue([current, note].filter(Boolean).join(" | ").slice(0, 500));
+}
+
+function jsonOutput_(value) {
+  return ContentService
+    .createTextOutput(JSON.stringify(value))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function htmlOutput_(title, bodyHtml) {
+  const clinicName = escapeHtml_(getConfigValue_("NOME_CLINICA") || "Vet na Rota");
+  const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml_(title)}</title><body style="margin:0;padding:32px 16px;background:#E8EFE3;color:#264E36;font-family:Arial,sans-serif"><main style="max-width:680px;margin:auto;padding:32px;border-radius:18px;background:#fff"><p style="font-weight:bold">${clinicName}</p><h1 style="font-family:Georgia,serif">${escapeHtml_(title)}</h1><div style="line-height:1.6">${bodyHtml}</div></main></body></html>`;
+  return HtmlService.createHtmlOutput(html);
+}
+
+function formatTimestamp_(date) {
+  return Utilities.formatDate(date, TIME_ZONE_, "yyyy-MM-dd'T'HH:mm:ssXXX");
+}
+
+function formatDateForDisplay_(dateValue) {
+  const date = dateValue instanceof Date ? dateValue : new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return String(dateValue || "");
+  return Utilities.formatDate(date, TIME_ZONE_, "dd/MM/yyyy HH:mm");
+}
+
+function safeCellText_(value) {
+  const text = String(value || "");
+  return /^[=+\-@]/.test(text.trimStart()) ? `'${text}` : text;
+}
+
+function slugify_(value) {
+  const slug = String(value || "paciente")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "paciente";
+}
+
+function matchesImageSignature_(bytes, mimeType) {
+  const byteAt = (index) => bytes[index] & 0xff;
+  if (mimeType === "image/jpeg") {
+    return bytes.length >= 3 &&
+      byteAt(0) === 0xff &&
+      byteAt(1) === 0xd8 &&
+      byteAt(2) === 0xff;
+  }
+  if (mimeType === "image/png") {
+    return bytes.length >= 8 &&
+      [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+        .every((value, index) => byteAt(index) === value);
+  }
+  if (mimeType === "image/webp") {
+    return bytes.length >= 12 &&
+      String.fromCharCode.apply(null, bytes.slice(0, 4)) === "RIFF" &&
+      String.fromCharCode.apply(null, bytes.slice(8, 12)) === "WEBP";
+  }
+  return false;
+}
+
+function escapeHtml_(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function constantTimeEquals_(left, right) {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+function trashPhotoFromUrl_(url) {
+  const match = String(url).match(/[?&]id=([^&]+)/);
+  if (!match) return;
+  try {
+    DriveApp.getFileById(decodeURIComponent(match[1])).setTrashed(true);
+  } catch (error) {
+    console.error("Não foi possível remover foto sem avaliação:", error);
+  }
+}
