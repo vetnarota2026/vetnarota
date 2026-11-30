@@ -2,7 +2,7 @@
 
 (() => {
   // Cole aqui a URL do Web App publicado no Apps Script.
-  const APPS_SCRIPT_URL = "COLE_A_URL_DO_WEB_APP_AQUI";
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz_DfZJCUfnyXY06Iwu4BIvs51iVTlKPYkpBadPBoPru4eqFAu-bwisNp8QHnuCqWSI/exec";
 
   function getEndpointUrl() {
     if (!APPS_SCRIPT_URL.startsWith("https://script.google.com/macros/s/")) {
