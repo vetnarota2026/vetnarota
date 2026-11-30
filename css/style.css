@@ -23,12 +23,14 @@
 /* 1. VARIÁVEIS ---------------------------------------------------------------
    Para mudar a identidade visual, altere as cores aqui. */
 :root {
-  --vn-dark: #264e36; /* verde escuro: títulos, rodapé */
-  --vn-soft: #6baa74; /* verde médio: detalhes e bordas em hover */
-  --vn-light: #e8f0e4; /* verde claro: fundos alternados */
-  --vn-wine: #8e2f2f; /* vinho: cor de destaque (botões, links) */
-  --vn-wine-dark: #6f2323; /* vinho escuro: hover dos botões */
-  --vn-rose: #f2dad7; /* rosa claro: ícones e etiquetas */
+  --vn-dark: #264e36; /* verde escuro: títulos, texto principal, footer */
+  --vn-soft: #6baa74; /* verde suave: apoio, ícones sobre fundo claro, detalhes */
+  --vn-light: #e8f0e4; /* verde claro: fundo de seções alternadas */
+  --vn-wine: #8e2f2f; /* vinho: botão primário, links de ação, numeração de etapas, estrelas */
+  --vn-wine-dark: #722424; /* vinho escuro: hover dos botões primários */
+  --vn-rose: #fbe8e4; /* rosa claro: fundo de badges, cards destacados, citação */
+  --vn-rose-accent: #e9a79b; /* rosa destaque: bordas de card, hover, sublinhado, ícones */
+  --vn-sand: #faf7f4; /* areia: fundo geral da página */
   --vn-body: #2b3a31; /* cor do texto corrido */
   --vn-border: #dce6d8; /* borda suave de cards */
   --vn-border-strong: #c9d9c5;
@@ -94,6 +96,11 @@ h3 {
 a {
   color: var(--vn-wine);
   text-decoration: none;
+  transition: text-decoration-color 0.2s ease;
+}
+a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--vn-rose-accent);
 }
 strong {
   font-weight: 700;
@@ -245,20 +252,23 @@ summary:focus-visible {
 }
 .vn-btn-outline {
   background: #fff;
-  color: var(--vn-dark);
-  border-color: var(--vn-dark);
+  color: var(--vn-wine);
+  border-color: var(--vn-wine);
 }
 .vn-btn-outline:hover {
-  background: var(--vn-dark);
-  color: #fff;
+  background: var(--vn-rose);
+  color: var(--vn-wine);
+  border-color: var(--vn-rose-accent);
 }
 .vn-btn-ghost {
   background: transparent;
-  color: var(--vn-dark);
-  border-color: var(--vn-dark);
+  color: var(--vn-wine);
+  border-color: var(--vn-wine);
 }
 .vn-btn-ghost:hover {
   background: var(--vn-rose);
+  color: var(--vn-wine);
+  border-color: var(--vn-rose-accent);
 }
 .vn-btn-wa {
   background: #1f6b3a;
@@ -279,19 +289,21 @@ summary:focus-visible {
 /* Card padrão (sobe um pouco ao passar o mouse). */
 .vn-card {
   background: #fff;
-  border: 1px solid var(--vn-border);
+  border: 1px solid var(--vn-rose-accent);
   border-radius: 16px;
   padding: 28px;
   box-shadow: 0 4px 16px rgba(38, 78, 54, 0.08);
   transition:
     transform 0.25s ease,
     box-shadow 0.25s ease,
+    background-color 0.25s ease,
     border-color 0.25s ease;
 }
 .vn-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 14px 30px rgba(38, 78, 54, 0.14);
-  border-color: var(--vn-soft);
+  background-color: var(--vn-rose);
+  border-color: var(--vn-rose-accent);
 }
 .vn-card p {
   margin: 8px 0 0;
@@ -310,10 +322,10 @@ summary:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 .vn-card:hover .vn-icon {
-  background: var(--vn-wine);
+  background: var(--vn-rose-accent);
   color: #fff;
 }
 .vn-icon svg {
@@ -639,7 +651,7 @@ summary:focus-visible {
   margin-bottom: 20px;
 }
 .vn-hero h1 span {
-  color: var(--vn-wine);
+  color: var(--vn-rose-accent);
 }
 .vn-hero-sub {
   font-size: 1.3rem;
@@ -680,7 +692,7 @@ summary:focus-visible {
 }
 .vn-pill.wine {
   background: var(--vn-rose);
-  border-color: #e6bfba;
+  border-color: var(--vn-rose-accent);
   color: var(--vn-wine);
 }
 .vn-pill .dot {
@@ -796,7 +808,7 @@ summary:focus-visible {
 
 /* 7. BENEFÍCIOS, SERVIÇOS, PACIENTES ------------------------------------------ */
 
-/* Benefícios: ícone verde (em vez do rosa padrão). */
+/* Benefícios: ícone verde em fundo verde claro. */
 .vn-benefit .vn-icon {
   background: var(--vn-light);
   color: var(--vn-dark);
@@ -984,19 +996,20 @@ summary:focus-visible {
   --vr-verde-suave: #6baa74;
   --vr-verde-claro: #e8f0e4;
   --vr-vinho: #8e2f2f;
-  --vr-rosa-claro: #f2dad7;
+  --vr-rosa-claro: #fbe8e4;
+  --vr-rosa-destaque: #e9a79b;
   --vr-dourado-estrela: #e8ac75;
   --vr-texto-principal: #1f3127;
   --vr-texto-secundario: #333333;
   --vr-branco-card: #ffffff;
-  background: #e8efe3;
+  background: var(--vn-light);
   color: var(--vr-texto-principal);
 }
 #avaliacoes .vn-eyebrow {
-  color: var(--vr-verde-escuro);
+  color: var(--vr-vinho);
 }
 #avaliacoes .vn-eyebrow::before {
-  background: var(--vr-verde-suave);
+  background: var(--vr-vinho);
 }
 #avaliacoes .vn-head h2,
 #avaliacoes .vr-review-quote {
@@ -1373,7 +1386,7 @@ summary:focus-visible {
 }
 .vn-chip:hover {
   background: var(--vn-rose);
-  border-color: #e6bfba;
+  border-color: var(--vn-rose-accent);
   color: var(--vn-wine);
 }
 
@@ -1495,9 +1508,9 @@ summary:focus-visible {
   height: 36px;
   margin: 0 auto 8px;
   border-radius: 50%;
-  background: var(--vn-light);
+  background: #fff;
   color: var(--vn-dark);
-  border: 2px solid var(--vn-border-strong);
+  border: 2px solid var(--vn-rose-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1509,9 +1522,9 @@ summary:focus-visible {
   border-color: var(--vn-wine);
 }
 .vn-step.done .n {
-  background: var(--vn-dark);
+  background: var(--vn-soft);
   color: #fff;
-  border-color: var(--vn-dark);
+  border-color: var(--vn-soft);
 }
 .vn-step.active {
   color: var(--vn-wine);
@@ -1680,7 +1693,7 @@ summary:focus-visible {
 }
 .vn-option:has(input:checked) {
   border-color: var(--vn-wine);
-  background: #fbf3f2;
+  background: var(--vn-rose);
 }
 .vn-note {
   margin: 14px 0;

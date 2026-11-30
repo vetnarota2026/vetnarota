@@ -103,7 +103,7 @@
 }
 .vr-delete-review:hover,
 .vr-delete-review:focus-visible {
-  background: #f2dad7;
+  background: var(--vn-rose);
   opacity: 1;
 }
 .vr-delete-review svg {
@@ -188,7 +188,7 @@
 
 .vr-evaluation-page {
   min-height: 100vh;
-  background: #e8efe3;
+  background: var(--vn-light);
   color: #1f3127;
 }
 .vr-evaluation-main {
@@ -197,7 +197,7 @@
   align-items: center;
   justify-content: center;
   padding: 104px 16px 40px;
-  background: #e8efe3;
+  background: var(--vn-light);
 }
 .vr-evaluation-card {
   width: min(100%, 640px);
@@ -232,7 +232,7 @@
 .vr-form-eyebrow {
   display: block;
   margin-bottom: 2px;
-  color: #6baa74;
+  color: var(--vn-wine);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -275,7 +275,7 @@
 }
 .vr-form-field > label > span,
 .vr-form-field > legend > span {
-  color: #8e2f2f;
+  color: var(--vn-wine);
 }
 .vr-form-field input:not([type="radio"]):not([type="file"]),
 .vr-form-field select,
@@ -454,7 +454,7 @@
   flex: 0 0 40px;
   place-items: center;
   border-radius: 50%;
-  background: #6baa74;
+  background: var(--vn-wine);
   color: #ffffff;
 }
 .vr-camera-circle svg {
@@ -542,7 +542,7 @@
   padding: 12px 20px;
   border: 0;
   border-radius: 999px;
-  background: #264e36;
+  background: var(--vn-wine);
   color: #ffffff;
   cursor: pointer;
   font-family: var(--vn-sans);
@@ -553,7 +553,7 @@
     transform 0.2s ease;
 }
 .vr-submit:hover:not(:disabled) {
-  background: #264e36;
+  background: var(--vn-wine-dark);
   transform: translateY(-1px);
 }
 .vr-submit:focus-visible {
