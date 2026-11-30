@@ -104,6 +104,10 @@ document.querySelectorAll("img[data-fallback]").forEach((img) => {
 const header = $("header");
 const burger = $("burger");
 const mobileMenu = $("mobileMenu");
+const menuClose = $("menuClose");
+const menuBackdrop = $("menuBackdrop");
+const mobileMenuMedia = window.matchMedia("(width < 768px)");
+let menuIsMobile = mobileMenuMedia.matches;
 
 // Sombra no cabeçalho depois que a página rola um pouco.
 const updateHeaderShadow = () =>
@@ -112,18 +116,39 @@ window.addEventListener("scroll", updateHeaderShadow, { passive: true });
 updateHeaderShadow();
 
 function setMenuOpen(open) {
-  mobileMenu.classList.toggle("open", open);
+  mobileMenu.hidden = !open;
+  menuBackdrop.hidden = !(open && mobileMenuMedia.matches);
+  document.body.classList.toggle("vn-home-menu-open", open && mobileMenuMedia.matches);
   burger.setAttribute("aria-expanded", String(open));
-  burger.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
+  if (open && mobileMenuMedia.matches) menuClose.focus();
 }
-burger.addEventListener("click", () =>
-  setMenuOpen(!mobileMenu.classList.contains("open")),
-);
+burger.addEventListener("click", () => setMenuOpen(mobileMenu.hidden));
+menuClose.addEventListener("click", () => {
+  setMenuOpen(false);
+  burger.focus();
+});
 mobileMenu
   .querySelectorAll("a")
   .forEach((link) => link.addEventListener("click", () => setMenuOpen(false)));
+document.addEventListener("click", (e) => {
+  if (!mobileMenu.hidden && !mobileMenu.contains(e.target) && !burger.contains(e.target)) {
+    setMenuOpen(false);
+  }
+});
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") setMenuOpen(false);
+  if (e.key === "Escape" && !mobileMenu.hidden) {
+    setMenuOpen(false);
+    burger.focus();
+  }
+});
+window.addEventListener("scroll", () => {
+  if (mobileMenuMedia.matches && !mobileMenu.hidden) setMenuOpen(false);
+}, { passive: true });
+window.addEventListener("resize", () => {
+  if (menuIsMobile !== mobileMenuMedia.matches) {
+    menuIsMobile = mobileMenuMedia.matches;
+    setMenuOpen(false);
+  }
 });
 // A rolagem suave até as seções é feita só pelo CSS (scroll-behavior e scroll-padding-top).
 

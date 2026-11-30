@@ -612,6 +612,176 @@ summary:focus-visible {
     height: 2.5px;
   }
 }
+
+/* Navegação da página inicial; as demais páginas mantêm o cabeçalho anterior. */
+html.vn-home-page {
+  scroll-padding-top: 0;
+}
+.vn-home-page main :is(
+  #inicio, #empresa, #domicilio, #beneficios, #veterinarias, #servicos,
+  #pacientes, #avaliacoes, #area, #onde-atendemos, #faq, #agendar, #contato
+) {
+  scroll-margin-top: 92px;
+}
+.vn-home-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-left: auto;
+}
+.vn-home-nav-link,
+.vn-home-menu-toggle {
+  color: var(--vn-dark);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.vn-home-menu-wrap {
+  position: relative;
+}
+.vn-home-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.vn-home-menu-toggle svg {
+  width: 24px;
+  height: 24px;
+}
+.vn-home-menu-toggle line {
+  transform-origin: center;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.vn-home-menu-toggle[aria-expanded="true"] line:first-child {
+  transform: translateY(5px) rotate(45deg);
+}
+.vn-home-menu-toggle[aria-expanded="true"] line:nth-child(2) {
+  opacity: 0;
+}
+.vn-home-menu-toggle[aria-expanded="true"] line:last-child {
+  transform: translateY(-5px) rotate(-45deg);
+}
+.vn-home-menu-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 102;
+  width: 280px;
+  padding: 18px;
+  border: 1px solid var(--vn-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(38, 78, 54, 0.16);
+}
+.vn-home-menu-group + .vn-home-menu-group {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--vn-border);
+}
+.vn-home-menu-group p {
+  padding: 0 8px 6px;
+  color: var(--vn-wine);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.vn-home-menu-panel a {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--vn-dark);
+  font-weight: 600;
+}
+.vn-home-menu-panel a:hover {
+  background: var(--vn-rose);
+}
+.vn-home-menu-mobile-links,
+.vn-home-menu-close,
+.vn-home-menu-backdrop {
+  display: none;
+}
+@media (width < 768px) {
+  .vn-home-header .vn-header-inner {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  .vn-home-header .vn-logo {
+    flex: 0 1 183px;
+    min-width: 0;
+  }
+  .vn-home-header .vn-logo-img {
+    height: auto;
+    max-height: 22px;
+  }
+  .vn-home-header .vn-logo-sub {
+    font-size: clamp(0.47rem, 2.4vw, 0.66rem);
+    letter-spacing: 0.1em;
+  }
+  .vn-home-nav {
+    gap: 8px;
+  }
+  .vn-home-nav-link {
+    display: none;
+  }
+  .vn-home-schedule {
+    order: -1;
+    padding: 9px 8px;
+    font-size: 0.82rem;
+  }
+  .vn-home-menu-toggle {
+    gap: 4px;
+    font-size: 0.82rem;
+  }
+  .vn-home-menu-toggle svg {
+    width: 20px;
+    height: 20px;
+  }
+  .vn-home-menu-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 101;
+    background: rgba(38, 78, 54, 0.35);
+  }
+  .vn-home-menu-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: min(360px, 90vw);
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    padding: 16px 22px 24px;
+    border-radius: 0;
+  }
+  .vn-home-menu-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    color: var(--vn-dark);
+    font-size: 2rem;
+    line-height: 1;
+  }
+  .vn-home-menu-mobile-links {
+    display: block;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--vn-border);
+  }
+  .vn-home-menu-panel a {
+    min-height: 44px;
+  }
+  body.vn-home-menu-open {
+    overflow: hidden;
+  }
+}
 /* 5. HERO --------------------------------------------------------------------- */
 .vn-hero {
   position: relative;
