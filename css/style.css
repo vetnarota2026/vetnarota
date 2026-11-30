@@ -160,7 +160,7 @@ summary:focus-visible {
 
 /* Seção da página. "white" e "alt" alternam o fundo (branco / verde claro). */
 .vn-section {
-  padding: 96px 0;
+  padding: 40px 0;
 }
 .vn-section.white {
   background: #fff;
@@ -348,7 +348,7 @@ summary:focus-visible {
     grid-template-columns: 1fr;
   }
   .vn-section {
-    padding: 70px 0;
+    padding: 40px 0;
   }
 }
 

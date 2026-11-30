@@ -222,8 +222,19 @@ const petFieldsHtml = (i) => `
         <input id="pet${i}-raca" type="text" placeholder="Ex.: Labrador ou SRD"></div>
       <div class="vn-field"><label for="pet${i}-idade">Idade</label>
         <input id="pet${i}-idade" type="text" placeholder="Ex.: 4 anos"></div>
-      <div class="vn-field"><label for="pet${i}-peso">Peso (kg)</label>
-        <input id="pet${i}-peso" type="text" inputmode="decimal" placeholder="Ex.: 12,5"></div>
+      <div class="vn-field"><label for="pet${i}-temperamento">Temperamento</label>
+        <input id="pet${i}-temperamento" type="text" placeholder="Ex.: dócil, medroso, reativo"></div>
+      <div class="vn-field"><label for="pet${i}-tipo-atendimento">Tipo de atendimento <span class="req">*</span></label>
+        <select id="pet${i}-tipo-atendimento" required>
+          <option value="">Selecione</option>
+          <option>Consulta geral</option>
+          <option>Consulta endócrina</option>
+          <option>Consulta pediátrica</option>
+          <option>Consulta geriátrica</option>
+          <option>Vacina</option>
+          <option>Microchip</option>
+          <option>Atestado de viagem</option>
+        </select></div>
       <div class="vn-field full"><label for="pet${i}-obs">Observações</label>
         <textarea id="pet${i}-obs" rows="2" placeholder="Ex.: Toma medicação para diabetes."></textarea></div>
     </div>
@@ -253,7 +264,8 @@ function getPets() {
     especie: $(`pet${i}-especie`).value,
     raca: $(`pet${i}-raca`).value.trim(),
     idade: $(`pet${i}-idade`).value.trim(),
-    peso: $(`pet${i}-peso`).value.trim(),
+    temperamento: $(`pet${i}-temperamento`).value.trim(),
+    tipo_atendimento: $(`pet${i}-tipo-atendimento`).value,
     obs: $(`pet${i}-obs`).value.trim(),
   }));
 }
@@ -299,8 +311,8 @@ function renderCalendar() {
     button.className = "vn-day";
     button.textContent = day;
     button.setAttribute("aria-label", `${day} de ${MONTH_NAMES[month]}`);
-    // Dias passados e domingos não têm atendimento.
-    button.disabled = date < today || date.getDay() === 0;
+    // Dias passados não podem ser selecionados; domingos permanecem selecionáveis.
+    button.disabled = date < today;
     if (isSameDay(selectedDate, date)) {
       button.classList.add("sel");
       button.setAttribute("aria-pressed", "true");
@@ -319,7 +331,14 @@ function renderTimes() {
   const box = $("timeSlots");
   box.innerHTML = "";
   afterHours.classList.remove("show");
+  const sundayNotice = $("sundayNotice");
+  if (selectedDate && selectedDate.getDay() === 0) {
+    sundayNotice.classList.add("show");
+  } else {
+    sundayNotice.classList.remove("show");
+  }
   if (!selectedDate) return;
+  if (selectedDate.getDay() === 0) return;
 
   const isSaturday = selectedDate.getDay() === 6;
   const slots = isSaturday
@@ -412,14 +431,14 @@ function validateStep(n) {
     return false;
   }
 
-  // Etapa 3: profissional, dia e horário.
+  // Etapa 3: preferência de atendimento, dia e horário.
   if (n === 3) {
-    const hasProfessional = !!form.querySelector(
-      'input[name="profissional"]:checked',
+    const hasPreference = !!form.querySelector(
+      'input[name="preferencia_atendimento"]:checked',
     );
-    $("profOptions").classList.toggle("err", !hasProfessional);
-    if (!hasProfessional) {
-      showToast("Escolha uma profissional.", "error");
+    $("profOptions").classList.toggle("err", !hasPreference);
+    if (!hasPreference) {
+      showToast("Escolha uma preferência de atendimento.", "error");
       return false;
     }
     if (!selectedDate) {
@@ -427,7 +446,8 @@ function validateStep(n) {
       return false;
     }
     // Se escolheu "Outro horário", o horário é combinado depois pelo WhatsApp.
-    if (!selectedTime && !afterHours.classList.contains("show")) {
+    const isSunday = selectedDate && selectedDate.getDay() === 0;
+    if (!isSunday && !selectedTime && !afterHours.classList.contains("show")) {
       showToast("Escolha um horário.", "error");
       return false;
     }
@@ -436,8 +456,8 @@ function validateStep(n) {
 }
 
 /* 5.5 Etapas (stepper) e resumo ---------------------------------------------- */
-const getProfessional = () => {
-  const checked = form.querySelector('input[name="profissional"]:checked');
+const getPreference = () => {
+  const checked = form.querySelector('input[name="preferencia_atendimento"]:checked');
   return checked ? checked.value : "Não informado";
 };
 
@@ -452,12 +472,15 @@ const valueOf = (id) => $(id).value.trim() || "—";
 function renderSummary() {
   const pets = getPets()
     .map((pet, i) => {
-      const details = [pet.especie, pet.raca, pet.idade]
+      const details = [pet.especie, pet.raca, pet.idade, pet.temperamento, pet.tipo_atendimento]
         .filter(Boolean)
         .join(", ");
       return `${i + 1}. ${escapeHtml(pet.nome || "—")} (${escapeHtml(details || "—")})`;
     })
     .join("<br>");
+  const sundayNotice = selectedDate && selectedDate.getDay() === 0
+    ? `<dt>Aviso de domingo</dt><dd>Domingo é fora do horário de atendimento. <a href="https://wa.me/5591933003656" target="_blank" rel="noopener">Entre em contato pelo WhatsApp</a>.</dd>`
+    : "";
 
   $("summaryBox").innerHTML = `
     <dl>
@@ -465,8 +488,9 @@ function renderSummary() {
       <dt>WhatsApp</dt><dd>${escapeHtml(valueOf("f-whats"))}</dd>
       <dt>Endereço</dt><dd>${escapeHtml(valueOf("f-logradouro"))}, ${escapeHtml(valueOf("f-numero"))} — ${escapeHtml(valueOf("f-bairro"))}, ${escapeHtml(valueOf("f-cidade"))}</dd>
       <dt>Pets</dt><dd>${pets}</dd>
-      <dt>Profissional</dt><dd>${escapeHtml(getProfessional())}</dd>
+      <dt>Preferência de atendimento</dt><dd>${escapeHtml(getPreference())}</dd>
       <dt>Data e horário</dt><dd>${escapeHtml(getDateText())}</dd>
+      ${sundayNotice}
     </dl>`;
 }
 
@@ -544,13 +568,16 @@ form.addEventListener("submit", (e) => {
     "Pets:",
     ...getPets().map(
       (p, i) =>
-        `${i + 1}. ${p.nome} — ${p.especie}, raça: ${p.raca || "—"}, idade: ${p.idade || "—"}, peso: ${p.peso || "—"}` +
+        `${i + 1}. ${p.nome} — ${p.especie}, raça: ${p.raca || "—"}, idade: ${p.idade || "—"}, temperamento: ${p.temperamento || "—"}, tipo_atendimento: ${p.tipo_atendimento || "—"}` +
         (p.obs ? `, obs: ${p.obs}` : ""),
     ),
     "",
-    `Profissional: ${getProfessional()}`,
+    `Preferência de atendimento: ${getPreference()}`,
     `Data e horário: ${getDateText()}`,
     `Observações: ${valueOf("f-obs")}`,
+    ...(selectedDate && selectedDate.getDay() === 0
+      ? ["", "Domingo é fora do horário de atendimento. Para agendar um domingo, entre em contato pelo WhatsApp: https://wa.me/5591933003656"]
+      : []),
   ];
 
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;

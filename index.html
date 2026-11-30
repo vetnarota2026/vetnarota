@@ -1294,55 +1294,26 @@
             <div class="vn-panel-step" data-panel="3">
               <h3>Preferência e data</h3>
               <p class="sub">
-                Escolha a profissional, a data e a faixa de horário.
+                Escolha a preferência de atendimento, a data e a faixa de horário.
               </p>
               <div id="profOptions" class="vn-group">
                 <label class="vn-option"
                   ><input
                     type="radio"
-                    name="profissional"
-                    value="Gabriele"
+                    name="preferencia_atendimento"
+                    value="As duas veterinárias"
                     required
                   />
                   <div>
-                    <strong>M.V. Gabriele Gonçalves</strong
-                    ><span>Atende em Belém</span>
-                  </div></label
-                >
-                <label class="vn-option"
-                  ><input type="radio" name="profissional" value="Daniella" />
-                  <div>
-                    <strong>M.V. Daniella Feitosa</strong
-                    ><span>Atende em Ananindeua</span>
-                  </div></label
-                >
-                <label class="vn-option"
-                  ><input
-                    type="radio"
-                    name="profissional"
-                    value="As duas juntas"
-                  />
-                  <div>
-                    <strong>As duas juntas</strong
+                    <strong>As duas veterinárias</strong
                     ><span>Atendimento em conjunto</span>
                   </div></label
                 >
                 <label class="vn-option"
                   ><input
                     type="radio"
-                    name="profissional"
-                    value="Apenas uma profissional"
-                  />
-                  <div>
-                    <strong>Apenas uma profissional</strong
-                    ><span>Sem preferência entre as duas</span>
-                  </div></label
-                >
-                <label class="vn-option"
-                  ><input
-                    type="radio"
-                    name="profissional"
-                    value="Sem preferência"
+                    name="preferencia_atendimento"
+                    value="Não tenho preferência"
                   />
                   <div>
                     <strong>Não tenho preferência</strong
@@ -1351,9 +1322,8 @@
                 >
               </div>
               <div class="vn-note">
-                Você pode escolher uma profissional ou as duas juntas — o
-                cuidado é o mesmo, e a escolha não altera as condições do
-                atendimento.
+                Você pode solicitar atendimento com as duas veterinárias ou
+                deixar a melhor opção para a clínica.
               </div>
               <div class="vn-calendar">
                 <div class="vn-cal-head">
@@ -1382,6 +1352,16 @@
                 id="timeSlots"
                 aria-label="Horários disponíveis"
               ></div>
+              <div class="vn-after" id="sundayNotice">
+                Domingo é fora do horário de atendimento. Para agendar um domingo,
+                entre em contato pelo
+                <a
+                  href="https://wa.me/5591933003656"
+                  target="_blank"
+                  rel="noopener"
+                  >WhatsApp</a
+                >.
+              </div>
               <div class="vn-after" id="afterHours">
                 Atendimento fora do horário comercial. Neste dia o agendamento é
                 combinado diretamente pelo WhatsApp.
@@ -1404,7 +1384,7 @@
               <div class="vn-summary" id="summaryBox"></div>
               <div class="vn-field">
                 <label for="f-obs"
-                  >Observações adicionais
+                  >Observações
                   <span class="vn-opt">(opcional)</span></label
                 >
                 <textarea
