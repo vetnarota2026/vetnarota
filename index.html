@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Adicionado na seção #avaliacoes: painel verde com lado Google ("Avaliações no Google" + "Ver todas") e lado do site separados por divisor vertical, bloco "Avaliações do Google" com o widget SociableKIT, separador e título "Depoimentos de tutores", <style> escopado, constantes de URL com fallback de 8s e o script do widget antes de </body>. -->
 <html lang="pt-BR" class="vn-home-page">
   <head>
     <meta charset="UTF-8" />
@@ -801,22 +802,128 @@
             <h2>O que as famílias dizem</h2>
             <p>Relatos de tutores atendidos em casa.</p>
           </div>
+            <style>
+              #avaliacoes .vr-rating-metrics {
+                display: flex;
+                align-items: center;
+                align-self: stretch;
+              }
+              #avaliacoes .vr-rating-divider {
+                flex: none;
+                width: 1px;
+                height: 60%;
+                margin: 0 24px;
+                background: rgba(255, 255, 255, 0.4);
+              }
+              #avaliacoes .vr-google-score {
+                margin-top: 2px;
+                color: var(--vr-branco-card);
+                font-family: var(--vn-sans);
+                font-size: 1.05rem;
+                font-weight: 700;
+              }
+              #avaliacoes .vr-google-link {
+                color: var(--vr-branco-card);
+                font-family: var(--vn-sans);
+                font-size: 0.95rem;
+                text-decoration: underline;
+              }
+              #avaliacoes .vr-block-title {
+                margin: 8px 0 18px;
+                color: var(--vr-verde-escuro);
+                font-family: var(--vn-serif);
+                font-size: 1.4rem;
+                text-align: center;
+              }
+              #avaliacoes .google-reviews-widget {
+                width: 100%;
+                max-width: 1160px;
+                min-height: 600px;
+                margin: 0 auto;
+                padding: 0 22px;
+                box-sizing: border-box;
+              }
+              #avaliacoes .vr-google-fallback {
+                padding: 32px 0;
+                color: var(--vr-texto-secundario);
+                font-family: var(--vn-sans);
+                font-size: 0.95rem;
+                text-align: center;
+              }
+              #avaliacoes .vr-google-fallback a {
+                color: var(--vr-vinho);
+                text-decoration: underline;
+              }
+              #avaliacoes .vr-separator {
+                margin: 36px 0 28px;
+                border: 0;
+                border-top: 1px solid rgba(38, 78, 54, 0.18);
+              }
+              @media (max-width: 768px) {
+                #avaliacoes .google-reviews-widget {
+                  padding: 0;
+                }
+                #avaliacoes .vr-rating-banner {
+                  flex-direction: column;
+                  align-items: stretch;
+                }
+                #avaliacoes .vr-rating-metrics {
+                  flex-direction: column;
+                  align-items: center;
+                }
+                #avaliacoes .vr-rating-divider {
+                  width: 60%;
+                  height: 1px;
+                  margin: 16px 0;
+                }
+                #avaliacoes .vr-rating-actions {
+                  flex-direction: column;
+                  align-items: stretch;
+                }
+                #avaliacoes .vr-rating-actions .vr-pill {
+                  width: 100%;
+                }
+              }
+            </style>
             <div class="vr-rating-banner vn-reveal">
-              <div class="vr-rating-summary">
-                <span class="vr-score" id="vr-average-score">—</span>
-                <div>
-                  <span
-                    class="vr-average-stars"
-                    id="vr-average-stars"
-                    role="img"
-                    aria-label="Nenhuma avaliação publicada"
-                    >★★★★★</span
-                  >
-                  <p class="vr-average-caption" id="vr-average-caption">
-                    seja o primeiro a avaliar
-                  </p>
+              <div class="vr-rating-metrics">
+                <div class="vr-rating-summary vr-google-summary">
+                  <div>
+                    <span
+                      class="vr-average-stars"
+                      role="img"
+                      aria-label="Avaliações verificadas no Google"
+                      >★★★★★</span
+                    >
+                    <p class="vr-google-score">Avaliações no Google</p>
+                    <a
+                      class="vr-google-link"
+                      id="vr-google-profile-link"
+                      href="https://maps.google.com/?cid=128729918507429017"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >Ver todas</a
+                    >
+                  </div>
                 </div>
-            </div>
+                <div class="vr-rating-divider" aria-hidden="true"></div>
+                <div class="vr-rating-summary">
+                  <span class="vr-score" id="vr-average-score" hidden>—</span>
+                  <div>
+                    <span
+                      class="vr-average-stars"
+                      id="vr-average-stars"
+                      role="img"
+                      aria-label="Nenhuma avaliação publicada"
+                      >★★★★★</span
+                    >
+                    <p class="vr-average-caption" id="vr-average-caption">
+                      seja o primeiro a avaliar
+                    </p>
+                    <p class="vr-average-caption" id="vr-site-total" hidden></p>
+                  </div>
+                </div>
+              </div>
               <div class="vr-rating-actions">
                 <a
                   class="vr-pill vr-pill-primary"
@@ -828,14 +935,25 @@
                 <a
                   class="vr-pill vr-pill-secondary"
                   id="vr-google-link"
-                  href="#"
+                  href="https://g.page/r/CZmsmcgtV8kBEAI/review"
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
                 >
                   Avalie no Google
                 </a>
             </div>
             </div>
+            <h3 class="vr-block-title">Avaliações do Google</h3>
+            <div
+              class="google-reviews-widget"
+              id="google-reviews-widget"
+              role="region"
+              aria-label="Avaliações do Google"
+            >
+              <div class="sk-ww-google-reviews" data-embed-id="25733225"></div>
+            </div>
+            <hr class="vr-separator" />
+            <h3 class="vr-block-title">Depoimentos de tutores</h3>
             <p
               class="vr-visually-hidden"
               id="vr-empty-announcement"
@@ -1750,5 +1868,56 @@
         });
       })();
     </script>
+    <script>
+      // Nenhum dado do Google é escrito à mão. A nota e o total vêm do widget
+      // SociableKIT; a média do site vem do Google Apps Script.
+      const AVALIAR_NO_GOOGLE = "https://g.page/r/CZmsmcgtV8kBEAI/review";
+      const PERFIL_NO_GOOGLE = "https://maps.google.com/?cid=128729918507429017";
+
+      (function () {
+        document.getElementById("vr-google-link").href = AVALIAR_NO_GOOGLE;
+        document.getElementById("vr-google-profile-link").href = PERFIL_NO_GOOGLE;
+
+        var siteScore = document.getElementById("vr-average-score");
+        var siteStars = document.getElementById("vr-average-stars");
+        var siteTotal = document.getElementById("vr-site-total");
+        function atualizarPainelSite() {
+          siteScore.hidden = siteScore.textContent.trim() === "—";
+          var m = /em (\d+) avalia/.exec(siteStars.getAttribute("aria-label") || "");
+          siteTotal.hidden = !m;
+          if (m) siteTotal.textContent = m[1] + (m[1] === "1" ? " depoimento" : " depoimentos");
+        }
+        new MutationObserver(atualizarPainelSite).observe(siteScore, {
+          childList: true,
+          characterData: true,
+          subtree: true
+        });
+        new MutationObserver(atualizarPainelSite).observe(siteStars, {
+          attributes: true,
+          attributeFilter: ["aria-label"]
+        });
+        atualizarPainelSite();
+
+        window.addEventListener("load", function () {
+          setTimeout(function () {
+            var widget = document.querySelector(".sk-ww-google-reviews");
+            if (!widget || widget.childElementCount || widget.textContent.trim()) return;
+            var aviso = document.createElement("p");
+            aviso.className = "vr-google-fallback";
+            aviso.appendChild(
+              document.createTextNode("Não foi possível carregar as avaliações agora. ")
+            );
+            var link = document.createElement("a");
+            link.href = PERFIL_NO_GOOGLE;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Ver avaliações no Google";
+            aviso.appendChild(link);
+            widget.parentNode.appendChild(aviso);
+          }, 8000);
+        });
+      })();
+    </script>
+    <script src="https://widgets.sociablekit.com/google-reviews/widget.js" defer></script>
   </body>
 </html>
