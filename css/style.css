@@ -1030,6 +1030,25 @@ html.vn-home-page {
   font-weight: 800;
   font-size: 1.15rem;
 }
+.vn-patient .vn-patient-photo {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  align-self: center;
+  margin-right: 12px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.vn-patient .vn-patient-photo img {
+  display: block;
+  width: 88px;
+  height: 88px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
 .vn-patient .age {
   display: inline-block;
   background: var(--vn-rose);
