@@ -988,9 +988,26 @@ html.vn-home-page {
   color: #fff;
 }
 
+.vn-servicos-whatsapp {
+  margin: 24px 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--vn-body);
+  opacity: 0.8;
+}
+.vn-servicos-whatsapp svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+.vn-servicos-whatsapp a {
+  color: inherit;
+  text-decoration: underline;
+}
 .vn-service-cta {
   text-align: center;
-  margin-top: 44px;
+  margin-top: 20px;
 }
 
 /* Pacientes: avatar com a inicial + nome, idade e motivo do atendimento. */
