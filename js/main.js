@@ -10,7 +10,6 @@
      2. Imagens que falham ao carregar
      3. Cabeçalho e menu mobile
      4. Animação ao rolar a página
-     4.1 Lightbox das fotos dos pacientes
      5. Formulário de agendamento
         5.1 Máscaras e busca de CEP
         5.2 Blocos de pets
@@ -172,31 +171,6 @@ if ("IntersectionObserver" in window) {
 } else {
   revealItems.forEach((el) => el.classList.add("in")); // navegador antigo: mostra tudo
 }
-
-/* 4.1 LIGHTBOX DAS FOTOS DOS PACIENTES ----------------------------------------
-   Um único <dialog id="lightbox"> reaproveitado: recebe o src (data-full) e o
-   alt da foto clicada. O diálogo nativo cuida do Esc e do foco. */
-const lightbox = $("lightbox");
-const lightboxImage = $("lightbox-image");
-let lightboxTrigger = null;
-
-document.querySelectorAll(".vn-patient-photo").forEach((button) => {
-  button.addEventListener("click", () => {
-    lightboxTrigger = button;
-    lightboxImage.src = button.dataset.full;
-    lightboxImage.alt = `Foto ampliada de ${button.getAttribute("aria-label").replace("Ampliar foto de ", "")}`;
-    document.body.classList.add("lightbox-open");
-    lightbox.showModal();
-    $("lightbox-close").focus();
-  });
-});
-// Fecha ao clicar no fundo, na foto ou no "×".
-lightbox.addEventListener("click", () => lightbox.close());
-lightbox.addEventListener("close", () => {
-  document.body.classList.remove("lightbox-open");
-  lightboxImage.removeAttribute("src");
-  if (lightboxTrigger) lightboxTrigger.focus();
-});
 
 /* 5. FORMULÁRIO DE AGENDAMENTO ----------------------------------------------- */
 const form = $("bookingForm");

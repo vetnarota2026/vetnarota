@@ -666,8 +666,8 @@
             <div class="vn-card vn-patient vn-reveal">
               <button
                 type="button"
-                class="vn-patient-photo"
-                data-full="img/bingo.jpg"
+                class="vn-patient-photo foto-btn"
+                data-src="img/bingo.jpg"
                 aria-label="Ampliar foto de Bingo e Ravena"
               >
                 <img src="img/bingo-quadrada.jpg" alt="Bingo e Ravena" />
@@ -680,8 +680,8 @@
             <div class="vn-card vn-patient vn-reveal">
               <button
                 type="button"
-                class="vn-patient-photo"
-                data-full="img/Boris.jpeg"
+                class="vn-patient-photo foto-btn"
+                data-src="img/Boris.jpeg"
                 aria-label="Ampliar foto de Boris"
               >
                 <img src="img/Boris-quadrada.jpg" alt="Boris" />
@@ -694,8 +694,8 @@
             <div class="vn-card vn-patient vn-reveal">
               <button
                 type="button"
-                class="vn-patient-photo"
-                data-full="img/Bella.jpg"
+                class="vn-patient-photo foto-btn"
+                data-src="img/Bella.jpg"
                 aria-label="Ampliar foto de Bella"
               >
                 <img src="img/Bella-quadrada.jpg" alt="Bella" />
@@ -708,8 +708,8 @@
             <div class="vn-card vn-patient vn-reveal">
               <button
                 type="button"
-                class="vn-patient-photo"
-                data-full="img/harry.jpeg"
+                class="vn-patient-photo foto-btn"
+                data-src="img/harry.jpeg"
                 aria-label="Ampliar foto de Harry Potter"
               >
                 <img src="img/harry-quadrada.jpg" alt="Harry Potter" />
@@ -722,8 +722,8 @@
             <div class="vn-card vn-patient vn-reveal">
               <button
                 type="button"
-                class="vn-patient-photo"
-                data-full="img/Lilá.jpg"
+                class="vn-patient-photo foto-btn"
+                data-src="img/Lilá.jpg"
                 aria-label="Ampliar foto de Lilá"
               >
                 <img src="img/Lilá-quadrada.jpg" alt="Lilá" />
@@ -736,8 +736,8 @@
             <div class="vn-card vn-patient vn-reveal">
               <button
                 type="button"
-                class="vn-patient-photo"
-                data-full="img/lula-vet.jpg"
+                class="vn-patient-photo foto-btn"
+                data-src="img/lula-vet.jpg"
                 aria-label="Ampliar foto de Lulinha"
               >
                 <img src="img/lula-vet.jpg" alt="Lulinha" />
@@ -750,8 +750,8 @@
             <div class="vn-card vn-patient vn-reveal">
               <button
                 type="button"
-                class="vn-patient-photo"
-                data-full="img/Pipoca.jpeg"
+                class="vn-patient-photo foto-btn"
+                data-src="img/Pipoca.jpeg"
                 aria-label="Ampliar foto de Pipoca"
               >
                 <img src="img/Pipoca-quadrada.jpg" alt="Pipoca" />
@@ -764,8 +764,8 @@
             <div class="vn-card vn-patient vn-reveal">
               <button
                 type="button"
-                class="vn-patient-photo"
-                data-full="img/Polly.jpeg"
+                class="vn-patient-photo foto-btn"
+                data-src="img/Polly.jpeg"
                 aria-label="Ampliar foto de Polly"
               >
                 <img src="img/Polly-quadrada.jpg" alt="Polly" />
@@ -778,8 +778,8 @@
             <div class="vn-card vn-patient vn-reveal">
               <button
                 type="button"
-                class="vn-patient-photo"
-                data-full="img/tucupi.jpeg"
+                class="vn-patient-photo foto-btn"
+                data-src="img/tucupi.jpeg"
                 aria-label="Ampliar foto de Tucupi"
               >
                 <img src="img/tucupi-quadrada.jpg" alt="Tucupi" />
@@ -790,21 +790,6 @@
               </div>
             </div>
           </div>
-          <dialog
-            class="lightbox-overlay"
-            id="lightbox"
-            aria-label="Foto ampliada do paciente"
-          >
-            <button
-              type="button"
-              class="lightbox-close"
-              id="lightbox-close"
-              aria-label="Fechar foto"
-            >
-              ×
-            </button>
-            <img class="lightbox-image" id="lightbox-image" alt="" />
-          </dialog>
         </div>
       </section>
 
@@ -1714,5 +1699,56 @@
         />
       </svg>
     </a>
+    <div class="lightbox-overlay" id="lightbox" role="dialog" aria-modal="true" aria-label="Foto ampliada">
+      <button class="lightbox-fechar" type="button" aria-label="Fechar">×</button>
+      <img class="lightbox-img" id="lightbox-img" src="" alt="">
+    </div>
+    <script>
+      (function () {
+        var overlay = document.getElementById("lightbox");
+        var img = document.getElementById("lightbox-img");
+        if (!overlay || !img) return;
+
+        var ultimoFoco = null;
+
+        function abrir(src, alt) {
+          img.src = src;
+          img.alt = alt || "Foto ampliada";
+          overlay.classList.add("ativo");
+          document.body.classList.add("lightbox-aberto");
+          ultimoFoco = document.activeElement;
+          overlay.querySelector(".lightbox-fechar").focus();
+        }
+
+        function fechar() {
+          overlay.classList.remove("ativo");
+          document.body.classList.remove("lightbox-aberto");
+          img.removeAttribute("src");
+          if (ultimoFoco) ultimoFoco.focus();
+        }
+
+        document.addEventListener("click", function (e) {
+          var btn = e.target.closest(".foto-btn");
+          if (btn) {
+            e.preventDefault();
+            var imagem = btn.querySelector("img");
+            abrir(btn.getAttribute("data-src") || imagem.src, imagem.alt);
+            return;
+          }
+          if (
+            e.target === overlay ||
+            e.target.classList.contains("lightbox-img") ||
+            e.target.closest(".lightbox-fechar")
+          ) {
+            fechar();
+          }
+        });
+
+        document.addEventListener("keydown", function (e) {
+          if (!overlay.classList.contains("ativo")) return;
+          if (e.key === "Escape") fechar();
+        });
+      })();
+    </script>
   </body>
 </html>
