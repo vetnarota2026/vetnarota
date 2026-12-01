@@ -664,87 +664,147 @@
           </div>
           <div class="vn-grid vn-g3">
             <div class="vn-card vn-patient vn-reveal">
-              <div class="vn-patient-photo">
+              <button
+                type="button"
+                class="vn-patient-photo"
+                data-full="img/bingo.jpg"
+                aria-label="Ampliar foto de Bingo e Ravena"
+              >
                 <img src="img/bingo-quadrada.jpg" alt="Bingo e Ravena" />
-              </div>
+              </button>
               <div>
                 <h3>Bingo e Ravena <span class="age">2 e 5 anos</span></h3>
-                <p>vacinação e orientação preventiva</p>
+                <p>Vacinação e orientação preventiva</p>
               </div>
             </div>
             <div class="vn-card vn-patient vn-reveal">
-              <div class="vn-patient-photo">
+              <button
+                type="button"
+                class="vn-patient-photo"
+                data-full="img/Boris.jpeg"
+                aria-label="Ampliar foto de Boris"
+              >
                 <img src="img/Boris-quadrada.jpg" alt="Boris" />
-              </div>
+              </button>
               <div>
                 <h3>Boris <span class="age">10 anos</span></h3>
-                <p>consulta de check-up</p>
+                <p>Consulta endócrina</p>
               </div>
             </div>
             <div class="vn-card vn-patient vn-reveal">
-              <div class="vn-patient-photo">
+              <button
+                type="button"
+                class="vn-patient-photo"
+                data-full="img/Bella.jpg"
+                aria-label="Ampliar foto de Bella"
+              >
                 <img src="img/Bella-quadrada.jpg" alt="Bella" />
-              </div>
+              </button>
               <div>
                 <h3>Bella <span class="age">10 anos</span></h3>
-                <p>consulta dermatológica</p>
+                <p>Consulta dermatológica</p>
               </div>
             </div>
             <div class="vn-card vn-patient vn-reveal">
-              <div class="vn-patient-photo">
+              <button
+                type="button"
+                class="vn-patient-photo"
+                data-full="img/harry.jpeg"
+                aria-label="Ampliar foto de Harry Potter"
+              >
                 <img src="img/harry-quadrada.jpg" alt="Harry Potter" />
-              </div>
+              </button>
               <div>
                 <h3>Harry Potter <span class="age">11 anos</span></h3>
-                <p>consulta dermatológica</p>
+                <p>Consulta dermatológica</p>
               </div>
             </div>
             <div class="vn-card vn-patient vn-reveal">
-              <div class="vn-patient-photo">
+              <button
+                type="button"
+                class="vn-patient-photo"
+                data-full="img/Lilá.jpg"
+                aria-label="Ampliar foto de Lilá"
+              >
                 <img src="img/Lilá-quadrada.jpg" alt="Lilá" />
-              </div>
+              </button>
               <div>
                 <h3>Lilá <span class="age">4 anos</span></h3>
-                <p>consulta de check-up</p>
+                <p>Consulta de check-up</p>
               </div>
             </div>
             <div class="vn-card vn-patient vn-reveal">
-              <div class="vn-patient-photo">
+              <button
+                type="button"
+                class="vn-patient-photo"
+                data-full="img/lula-vet.jpg"
+                aria-label="Ampliar foto de Lulinha"
+              >
                 <img src="img/lula-vet.jpg" alt="Lulinha" />
-              </div>
+              </button>
               <div>
                 <h3>Lulinha <span class="age">4 meses</span></h3>
-                <p>microchipagem</p>
+                <p>Microchipagem</p>
               </div>
             </div>
             <div class="vn-card vn-patient vn-reveal">
-              <div class="vn-patient-photo">
+              <button
+                type="button"
+                class="vn-patient-photo"
+                data-full="img/Pipoca.jpeg"
+                aria-label="Ampliar foto de Pipoca"
+              >
                 <img src="img/Pipoca-quadrada.jpg" alt="Pipoca" />
-              </div>
+              </button>
               <div>
                 <h3>Pipoca <span class="age">7 anos</span></h3>
-                <p>consulta endócrina</p>
+                <p>Consulta endócrina</p>
               </div>
             </div>
             <div class="vn-card vn-patient vn-reveal">
-              <div class="vn-patient-photo">
+              <button
+                type="button"
+                class="vn-patient-photo"
+                data-full="img/Polly.jpeg"
+                aria-label="Ampliar foto de Polly"
+              >
                 <img src="img/Polly-quadrada.jpg" alt="Polly" />
-              </div>
+              </button>
               <div>
                 <h3>Polly <span class="age">6 anos</span></h3>
-                <p>consulta pré-cirúrgica</p>
+                <p>Consulta pré-cirúrgica</p>
               </div>
             </div>
             <div class="vn-card vn-patient vn-reveal">
-              <div class="vn-patient-photo">
+              <button
+                type="button"
+                class="vn-patient-photo"
+                data-full="img/tucupi.jpeg"
+                aria-label="Ampliar foto de Tucupi"
+              >
                 <img src="img/tucupi-quadrada.jpg" alt="Tucupi" />
-              </div>
+              </button>
               <div>
                 <h3>Tucupi <span class="age">6 anos</span></h3>
-                <p>aplicação de medicamento</p>
+                <p>Aplicação de medicamento</p>
               </div>
             </div>
           </div>
+          <dialog
+            class="lightbox-overlay"
+            id="lightbox"
+            aria-label="Foto ampliada do paciente"
+          >
+            <button
+              type="button"
+              class="lightbox-close"
+              id="lightbox-close"
+              aria-label="Fechar foto"
+            >
+              ×
+            </button>
+            <img class="lightbox-image" id="lightbox-image" alt="" />
+          </dialog>
         </div>
       </section>
 
