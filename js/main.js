@@ -283,8 +283,8 @@ const petFieldsHtml = (i) => `
         <select id="pet${i}-especie" required>
           <option value="">Selecione</option><option>Cão</option><option>Gato</option><option>Outro</option>
         </select></div>
-      <div class="vn-field"><label for="pet${i}-sexo">Sexo</label>
-        <select id="pet${i}-sexo">
+      <div class="vn-field">      <label for="pet${i}-sexo">Sexo <span class="req">*</span></label>
+              <select id="pet${i}-sexo" required>
           <option value="">Selecione</option><option>Macho</option><option>Fêmea</option>
         </select></div>
       <div class="vn-field"><label for="pet${i}-raca">Raça</label>
@@ -583,12 +583,20 @@ function foraDoHorarioLines() {
 function renderSummary() {
   const pets = getPets()
     .map((pet, i) => {
-      const details = [pet.especie, pet.raca, pet.idade, pet.temperamento, pet.tipo_atendimento]
-        .filter(Boolean)
-        .join(", ");
-      return `${i + 1}. ${escapeHtml(pet.nome || "—")} (${escapeHtml(details || "—")})`;
+      const lines = [
+        `Pet ${i + 1}`,
+        pet.nome && `Nome: ${pet.nome}`,
+        pet.especie && `Espécie: ${pet.especie}`,
+        pet.sexo && `Sexo: ${pet.sexo}`,
+        pet.raca && `Raça: ${pet.raca}`,
+        pet.idade && `Idade: ${pet.idade}`,
+        pet.temperamento && `Temperamento: ${pet.temperamento}`,
+        pet.tipo_atendimento && `Tipo de atendimento: ${pet.tipo_atendimento}`,
+        pet.obs && `Motivo da consulta: ${pet.obs}`,
+      ].filter(Boolean);
+      return lines.map(escapeHtml).join("<br>");
     })
-    .join("<br>");
+    .join("<br><br>");
   const closedKind = closedDayKind(selectedDate);
   const sundayNotice = closedKind
     ? `<dt>${closedKind === "feriado" ? "Aviso de feriado" : "Aviso de domingo"}</dt><dd>${noticeHtml(closedKind)}</dd>`
