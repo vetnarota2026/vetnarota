@@ -791,28 +791,43 @@ html.vn-home-page {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    padding-left: 22px; /* mesmo respiro lateral do .vn-wrap, alinhando a logo ao conteúdo */
   }
   /* O nav deixa de gerar caixa; Agendar e menu viram itens diretos do flex. */
   .vn-home-nav {
     display: contents;
   }
-  /* Logo à esquerda, bloco único, sem quebra de linha. */
+  /* Logo à esquerda, bloco único, sem quebra de linha, centrado na altura do header. */
   .vn-home-header .vn-logo {
     order: 0;
     flex: 0 0 auto;
-    align-items: flex-start;
+    align-items: stretch;
+    align-self: center;
+    justify-content: center;
+    width: fit-content;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
     text-align: left;
     white-space: nowrap;
   }
   .vn-home-header .vn-logo-img {
+    align-self: flex-start;
     width: auto;
-    max-height: clamp(16px, 5vw, 22px);
+    height: auto;
+    margin: 0;
+    max-height: clamp(14px, 4.4vw, 22px); /* largura do wordmark ≈ largura do subtítulo */
   }
   .vn-home-header .vn-logo-sub {
-    margin-top: 3px;
+    align-self: stretch;
+    width: 100%;
+    margin: 0;
+    padding: 0 0 0 0.06em; /* compensa o espaço fantasma do letter-spacing após a última letra */
     font-size: clamp(7px, 2vw, 9px);
     letter-spacing: 0.06em;
-    text-align: left;
+    line-height: 1.2;
+    text-align: center;
+    text-indent: 0;
     white-space: nowrap;
   }
   /* Agendar logo após a logo, empurrado para a direita. */
