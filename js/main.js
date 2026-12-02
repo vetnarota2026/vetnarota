@@ -283,13 +283,17 @@ const petFieldsHtml = (i) => `
         <select id="pet${i}-especie" required>
           <option value="">Selecione</option><option>Cão</option><option>Gato</option><option>Outro</option>
         </select></div>
+      <div class="vn-field"><label for="pet${i}-sexo">Sexo</label>
+        <select id="pet${i}-sexo">
+          <option value="">Selecione</option><option>Macho</option><option>Fêmea</option>
+        </select></div>
       <div class="vn-field"><label for="pet${i}-raca">Raça</label>
         <input id="pet${i}-raca" type="text" placeholder="Ex.: Labrador ou SRD"></div>
       <div class="vn-field"><label for="pet${i}-idade">Idade</label>
         <input id="pet${i}-idade" type="text" placeholder="Ex.: 4 anos"></div>
       <div class="vn-field"><label for="pet${i}-temperamento">Temperamento</label>
         <input id="pet${i}-temperamento" type="text" placeholder="Ex.: dócil, medroso, reativo"></div>
-      <div class="vn-field"><label for="pet${i}-tipo-atendimento">Tipo de atendimento <span class="req">*</span></label>
+      <div class="vn-field full"><label for="pet${i}-tipo-atendimento">Tipo de atendimento <span class="req">*</span></label>
         <select id="pet${i}-tipo-atendimento" required>
           <option value="">Selecione</option>
           <option>Consulta geral</option>
@@ -327,6 +331,7 @@ function getPets() {
   return Array.from({ length: count }, (_, i) => ({
     nome: $(`pet${i}-nome`).value.trim(),
     especie: $(`pet${i}-especie`).value,
+    sexo: $(`pet${i}-sexo`).value,
     raca: $(`pet${i}-raca`).value.trim(),
     idade: $(`pet${i}-idade`).value.trim(),
     temperamento: $(`pet${i}-temperamento`).value.trim(),
@@ -679,6 +684,7 @@ form.addEventListener("submit", (e) => {
           `Pet ${i + 1}`,
           p.nome && `Nome: ${p.nome}`,
           p.especie && `Espécie: ${p.especie}`,
+          p.sexo && `Sexo: ${p.sexo}`,
           p.raca && `Raça: ${p.raca}`,
           p.idade && `Idade: ${p.idade}`,
           p.temperamento && `Temperamento: ${p.temperamento}`,
