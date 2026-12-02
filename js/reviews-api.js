@@ -51,9 +51,6 @@
 
   window.VetNaRotaReviewsApi = Object.freeze({
     submitReview: (review) => post({ ...review, action: "submit" }),
-    verifyAdminPin: (pin) => post({ action: "verificarPin", pin }),
-    deleteReview: (id, pin) => post({ action: "excluir", id, pin }),
-    undoDelete: (id, pin) => post({ action: "desfazerExclusao", id, pin }),
     listApprovedReviews,
   });
 })();

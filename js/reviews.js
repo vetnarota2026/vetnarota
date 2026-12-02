@@ -5,7 +5,6 @@
   const GOOGLE_REVIEW_URL = "https://g.page/r/CZmsmcgtV8kBEAI/review";
   // Cada página exibe no máximo seis avaliações.
   const PAGE_SIZE = 6;
-  const ADMIN_SESSION_MS = 15 * 60 * 1000;
 
   const section = document.getElementById("avaliacoes");
   if (!section) return;
@@ -20,7 +19,6 @@
   const googleLink = section.querySelector("#vr-google-link");
   const photoLightbox = section.querySelector("#vr-photo-lightbox");
   const lightboxImage = section.querySelector("#vr-lightbox-image");
-  const deleteDialog = section.querySelector("#vr-delete-dialog");
   const notice = section.querySelector("#vr-notice");
 
   let reviews = [];
@@ -28,13 +26,6 @@
   let isLoading = true;
   let currentPage = 1;
   let pageTransitioning = false;
-  let adminActive = false;
-  let adminPin = "";
-  let adminTimer = null;
-  let adminSubmitting = false;
-  let pendingDeleteId = "";
-  let pendingUndo = null;
-  let undoTimer = null;
   let noticeTimer = null;
 
   function sortReviews(items) {
@@ -128,17 +119,6 @@
     );
   }
 
-  function createDeleteButton(review) {
-    const button = document.createElement("button");
-    button.className = "vr-delete-review";
-    button.type = "button";
-    button.dataset.reviewId = review.id;
-    button.setAttribute("aria-label", `Excluir avaliação de ${review.tutor}`);
-    button.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg><span>Excluir</span>';
-    return button;
-  }
-
   function createReviewCard(review) {
     const card = document.createElement("article");
     card.className = "vr-review-card";
@@ -180,7 +160,7 @@
       quote.textContent = `“${review.comment}”`;
       card.append(quote);
     }
-    card.append(footer, createDeleteButton(review));
+    card.append(footer);
     return card;
   }
 
@@ -362,43 +342,6 @@
     notice.replaceChildren();
   }
 
-  function showUndoNotice(review) {
-    window.clearTimeout(undoTimer);
-    pendingUndo = review;
-    showNotice(
-      "Avaliação excluída",
-      "Desfazer",
-      () => {
-        if (!pendingUndo) return;
-        const restoredReview = pendingUndo;
-        window.clearTimeout(undoTimer);
-        pendingUndo = null;
-        (async () => {
-          try {
-            await api.undoDelete(restoredReview.id, adminPin);
-            reviews = sortReviews(await api.listApprovedReviews());
-            currentPage = 1;
-            storageReady = true;
-            render();
-            showNotice("Avaliação restaurada.", "", null, 3500);
-          } catch (error) {
-            console.error("Falha ao restaurar avaliação:", error);
-            showNotice(
-              error.message || "Não foi possível restaurar a avaliação.",
-              "",
-              null,
-              6000,
-            );
-          }
-        })();
-      },
-      8000,
-    );
-    undoTimer = window.setTimeout(() => {
-      pendingUndo = null;
-    }, 8000);
-  }
-
   function render() {
     const totalPages = Math.ceil(reviews.length / PAGE_SIZE);
     if (totalPages && currentPage > totalPages) currentPage = totalPages;
@@ -415,83 +358,9 @@
     photoLightbox.showModal();
   }
 
-  async function deleteReview(reviewId) {
-    if (!adminActive || !storageReady) return;
-    const review = reviews.find((item) => item.id === reviewId);
-    if (!review) {
-      deleteDialog.close();
-      showNotice("Essa avaliação não está mais disponível.", "", null, 5000);
-      return;
-    }
-
-    try {
-      await api.deleteReview(reviewId, adminPin);
-    } catch (error) {
-      console.error("Falha ao excluir avaliação:", error);
-      showNotice(
-        error.message || "Não foi possível excluir a avaliação.",
-        "",
-        null,
-        6000,
-      );
-      deleteDialog.close();
-      return;
-    }
-
-    const card = [...grid.querySelectorAll(".vr-review-card")].find(
-      (item) => item.dataset.reviewId === reviewId,
-    );
-    reviews = reviews.filter((item) => item.id !== reviewId);
-    deleteDialog.close();
-    if (card) card.classList.add("is-removing");
-    window.setTimeout(() => {
-      render();
-      showUndoNotice(review);
-    }, 220);
-  }
-
-  function deactivateAdmin() {
-    adminActive = false;
-    adminPin = "";
-    window.clearTimeout(adminTimer);
-    adminTimer = null;
-    section.classList.remove("vr-admin-enabled");
-    section.querySelector("#vr-admin-toggle").setAttribute(
-      "aria-label",
-      "Abrir modo administrador",
-    );
-    section.querySelector("#vr-admin-toggle").setAttribute(
-      "aria-expanded",
-      "false",
-    );
-    section.querySelector("#vr-admin-panel").hidden = true;
-    section.querySelector("#vr-admin-pin").value = "";
-    section.querySelector("#vr-admin-error").textContent = "";
-    if (deleteDialog.open) deleteDialog.close();
-    render();
-  }
-
   grid.addEventListener("click", (event) => {
-    const deleteButton = event.target.closest(".vr-delete-review");
-    if (deleteButton && adminActive) {
-      pendingDeleteId = deleteButton.dataset.reviewId;
-      deleteDialog.showModal();
-      return;
-    }
-
     const photoButton = event.target.closest(".vr-photo-thumb");
     if (photoButton) openPhoto(photoButton);
-  });
-
-  section.querySelector("#vr-delete-cancel").addEventListener("click", () => {
-    pendingDeleteId = "";
-  });
-  deleteDialog.addEventListener("close", () => {
-    pendingDeleteId = "";
-  });
-  section.querySelector("#vr-delete-confirm").addEventListener("click", () => {
-    if (!pendingDeleteId) return;
-    deleteReview(pendingDeleteId);
   });
 
   section.querySelector("#vr-lightbox-close").addEventListener("click", () => {
@@ -508,62 +377,6 @@
     if (event.key === "Escape" && photoLightbox.open) {
       event.preventDefault();
       photoLightbox.close();
-    }
-  });
-
-  section.querySelector("#vr-admin-toggle").addEventListener("click", () => {
-    if (adminActive) {
-      deactivateAdmin();
-      return;
-    }
-
-    const panel = section.querySelector("#vr-admin-panel");
-    panel.hidden = !panel.hidden;
-    section.querySelector("#vr-admin-toggle").setAttribute(
-      "aria-expanded",
-      String(!panel.hidden),
-    );
-    if (!panel.hidden) section.querySelector("#vr-admin-pin").focus();
-  });
-
-  section.querySelector("#vr-admin-panel").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (adminSubmitting) return;
-    const pinInput = section.querySelector("#vr-admin-pin");
-    const error = section.querySelector("#vr-admin-error");
-    const submitButton = section.querySelector(".vr-admin-submit");
-    const submittedPin = pinInput.value;
-    adminSubmitting = true;
-    submitButton.disabled = true;
-    error.textContent = "";
-
-    try {
-      await api.verifyAdminPin(submittedPin);
-      adminPin = submittedPin;
-      pinInput.removeAttribute("aria-invalid");
-      adminActive = true;
-      section.classList.add("vr-admin-enabled");
-      section.querySelector("#vr-admin-toggle").setAttribute(
-        "aria-label",
-        "Desativar modo administrador",
-      );
-      section.querySelector("#vr-admin-toggle").setAttribute(
-        "aria-expanded",
-        "false",
-      );
-      section.querySelector("#vr-admin-panel").hidden = true;
-      pinInput.value = "";
-      window.clearTimeout(adminTimer);
-      adminTimer = window.setTimeout(deactivateAdmin, ADMIN_SESSION_MS);
-      render();
-    } catch (requestError) {
-      pinInput.setAttribute("aria-invalid", "true");
-      error.textContent =
-        requestError.message || "Não foi possível validar o PIN.";
-      pinInput.focus();
-    } finally {
-      adminSubmitting = false;
-      submitButton.disabled = false;
     }
   });
 
