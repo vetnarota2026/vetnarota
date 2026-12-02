@@ -37,6 +37,46 @@ const TIME_SLOTS = [
 ];
 const SATURDAY_LIMIT_HOUR = 13;
 
+// Feriados (AAAA-MM-DD) tratados como fora do horário comercial.
+// Para incluir feriados municipais de Belém e Ananindeua, acrescente as datas nesta lista.
+const FERIADOS_FIXOS = [
+  "2026-01-01", "2026-04-21", "2026-05-01", "2026-08-15", "2026-09-07",
+  "2026-10-12", "2026-11-02", "2026-11-15", "2026-11-20", "2026-12-25",
+  "2027-01-01", "2027-04-21", "2027-05-01", "2027-08-15", "2027-09-07",
+  "2027-10-12", "2027-11-02", "2027-11-15", "2027-11-20", "2027-12-25",
+];
+
+const toIsoDate = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+// Feriados móveis a partir da Páscoa (algoritmo de Meeus/Jones/Butcher).
+function feriadosMoveis(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return [-48, -47, -2, 60].map((offset) =>
+    toIsoDate(new Date(year, month, day + offset)),
+  );
+}
+
+const FERIADOS = new Set([
+  ...FERIADOS_FIXOS,
+  ...feriadosMoveis(2026),
+  ...feriadosMoveis(2027),
+]);
+const isFeriado = (date) => FERIADOS.has(toIsoDate(date));
+
 const MONTH_NAMES = [
   "janeiro",
   "fevereiro",
@@ -260,8 +300,8 @@ const petFieldsHtml = (i) => `
           <option>Microchip</option>
           <option>Atestado de viagem</option>
         </select></div>
-      <div class="vn-field full"><label for="pet${i}-obs">Observações</label>
-        <textarea id="pet${i}-obs" rows="2" placeholder="Ex.: Toma medicação para diabetes."></textarea></div>
+      <div class="vn-field full"><label for="pet${i}-obs">Motivo da consulta</label>
+        <textarea id="pet${i}-obs" rows="2" placeholder="Ex.: Check-up de rotina, vômito, vacinação pendente..."></textarea></div>
     </div>
   </div>`;
 
@@ -301,6 +341,19 @@ today.setHours(0, 0, 0, 0); // meia-noite de hoje, para comparar só a data
 let calendarMonth = new Date(today.getFullYear(), today.getMonth(), 1); // 1º dia do mês exibido
 
 const isSameDay = (a, b) => a && b && a.getTime() === b.getTime();
+
+// Feriado tem prioridade sobre domingo; ambos continuam permitindo o envio.
+const closedDayKind = (date) =>
+  !date ? null : isFeriado(date) ? "feriado" : date.getDay() === 0 ? "domingo" : null;
+
+const NOTICE_TEXT = {
+  domingo:
+    "Domingos estão fora do horário regular de atendimento. Você pode enviar a solicitação normalmente: a equipe vai analisar a disponibilidade e responder pelo ",
+  feriado:
+    "Esta data é feriado e está fora do horário comercial (segunda a sábado, das 8h às 19h). Você pode enviar a solicitação normalmente: a equipe vai analisar a disponibilidade e responder pelo ",
+};
+const noticeHtml = (kind) =>
+  `${NOTICE_TEXT[kind]}<a href="https://wa.me/${WHATSAPP_NUMBER}" target="_blank" rel="noopener">WhatsApp</a>.`;
 
 function renderCalendar() {
   const grid = $("calGrid");
@@ -357,13 +410,15 @@ function renderTimes() {
   box.innerHTML = "";
   afterHours.classList.remove("show");
   const sundayNotice = $("sundayNotice");
-  if (selectedDate && selectedDate.getDay() === 0) {
+  const closedKind = closedDayKind(selectedDate);
+  if (closedKind) {
+    sundayNotice.innerHTML = noticeHtml(closedKind);
     sundayNotice.classList.add("show");
   } else {
     sundayNotice.classList.remove("show");
   }
   if (!selectedDate) return;
-  if (selectedDate.getDay() === 0) return;
+  if (closedKind) return;
 
   const isSaturday = selectedDate.getDay() === 6;
   const slots = isSaturday
@@ -471,7 +526,7 @@ function validateStep(n) {
       return false;
     }
     // Se escolheu "Outro horário", o horário é combinado depois pelo WhatsApp.
-    const isSunday = selectedDate && selectedDate.getDay() === 0;
+    const isSunday = closedDayKind(selectedDate) !== null;
     if (!isSunday && !selectedTime && !afterHours.classList.contains("show")) {
       showToast("Escolha um horário.", "error");
       return false;
@@ -494,6 +549,32 @@ const getDateText = () =>
 // Valor de um campo, ou "—" se estiver vazio.
 const valueOf = (id) => $(id).value.trim() || "—";
 
+// Bloco extra da mensagem quando o pedido é fora de segunda a sábado, das 8h às 19h.
+function foraDoHorarioLines() {
+  if (!selectedDate) return [];
+  const date = selectedDate.toLocaleDateString("pt-BR");
+  const hour = selectedTime ? parseInt(selectedTime, 10) : null;
+  let motivo = null;
+  if (isFeriado(selectedDate)) {
+    motivo = `feriado (${date})`;
+  } else if (selectedDate.getDay() === 0) {
+    motivo = "domingo";
+  } else if (
+    afterHours.classList.contains("show") ||
+    (hour !== null && (hour < 8 || hour >= 19))
+  ) {
+    motivo = "fora da faixa de atendimento";
+  }
+  if (!motivo) return [];
+  return [
+    "",
+    `FORA DO HORÁRIO COMERCIAL — ${motivo}`,
+    `Horário solicitado: ${selectedTime ? `${date} às ${selectedTime}` : `${date} (horário a combinar)`}`,
+    "Solicitação sujeita à análise e confirmação da equipe.",
+    "",
+  ];
+}
+
 function renderSummary() {
   const pets = getPets()
     .map((pet, i) => {
@@ -503,8 +584,9 @@ function renderSummary() {
       return `${i + 1}. ${escapeHtml(pet.nome || "—")} (${escapeHtml(details || "—")})`;
     })
     .join("<br>");
-  const sundayNotice = selectedDate && selectedDate.getDay() === 0
-    ? `<dt>Aviso de domingo</dt><dd>Domingo é fora do horário de atendimento. <a href="https://wa.me/5591933003656" target="_blank" rel="noopener">Entre em contato pelo WhatsApp</a>.</dd>`
+  const closedKind = closedDayKind(selectedDate);
+  const sundayNotice = closedKind
+    ? `<dt>${closedKind === "feriado" ? "Aviso de feriado" : "Aviso de domingo"}</dt><dd>${noticeHtml(closedKind)}</dd>`
     : "";
 
   $("summaryBox").innerHTML = `
@@ -591,18 +673,27 @@ form.addEventListener("submit", (e) => {
     `Endereço: ${valueOf("f-logradouro")}, ${valueOf("f-numero")}${$("f-comp").value.trim() ? " " + $("f-comp").value.trim() : ""} — ${valueOf("f-bairro")}, ${valueOf("f-cidade")}, CEP ${valueOf("f-cep")}`,
     "",
     "Pets:",
-    ...getPets().map(
-      (p, i) =>
-        `${i + 1}. ${p.nome} — ${p.especie}, raça: ${p.raca || "—"}, idade: ${p.idade || "—"}, temperamento: ${p.temperamento || "—"}, tipo_atendimento: ${p.tipo_atendimento || "—"}` +
-        (p.obs ? `, obs: ${p.obs}` : ""),
-    ),
+    getPets()
+      .map((p, i) =>
+        [
+          `Pet ${i + 1}`,
+          p.nome && `Nome: ${p.nome}`,
+          p.especie && `Espécie: ${p.especie}`,
+          p.raca && `Raça: ${p.raca}`,
+          p.idade && `Idade: ${p.idade}`,
+          p.temperamento && `Temperamento: ${p.temperamento}`,
+          p.tipo_atendimento && `Tipo de atendimento: ${p.tipo_atendimento}`,
+          p.obs && `Motivo da consulta: ${p.obs}`,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      )
+      .join("\n\n"),
     "",
     `Preferência de atendimento: ${getPreference()}`,
     `Data e horário: ${getDateText()}`,
+    ...foraDoHorarioLines(),
     `Observações: ${valueOf("f-obs")}`,
-    ...(selectedDate && selectedDate.getDay() === 0
-      ? ["", "Domingo é fora do horário de atendimento. Para agendar um domingo, entre em contato pelo WhatsApp: https://wa.me/5591933003656"]
-      : []),
   ];
 
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
