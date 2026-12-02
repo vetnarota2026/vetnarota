@@ -2252,7 +2252,7 @@ body.lightbox-aberto {
   max-width: 100%;
   object-fit: contain;
 }
-.vn-footer .brand-fallback {
+.vn-footer .brand .brand-fallback {
   display: none;
   margin: 0;
   color: var(--vn-wine);
