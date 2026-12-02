@@ -2,8 +2,14 @@
 
 (() => {
   const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
-  const MAX_PHOTO_EDGE = 800;
-  const PHOTO_QUALITY = 0.7;
+  const LIMITE_FOTO_CARACTERES = 800000; // ~600 KB de arquivo
+  const ETAPAS_COMPRESSAO = [
+    { maxLado: 1600, qualidade: 0.8 },
+    { maxLado: 1400, qualidade: 0.75 },
+    { maxLado: 1200, qualidade: 0.7 },
+    { maxLado: 1000, qualidade: 0.65 },
+    { maxLado: 800, qualidade: 0.6 },
+  ];
   // Edite aqui o limite de caracteres do comentário.
   const COMMENT_MAX_LENGTH = 150;
   const SERVICE_TYPES = [
@@ -176,34 +182,33 @@
 
   async function compressPhoto(file) {
     const image = await loadImage(file);
-    const longestEdge = Math.max(image.naturalWidth, image.naturalHeight);
-    const scale = Math.min(1, MAX_PHOTO_EDGE / longestEdge);
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Não foi possível preparar a imagem.");
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-    const blob = await new Promise((resolve, reject) => {
-      canvas.toBlob(
-        (result) => {
-          if (result) resolve(result);
-          else reject(new Error("Não foi possível comprimir a imagem."));
-        },
-        "image/jpeg",
-        PHOTO_QUALITY,
+    let resultado = "";
+    for (let i = 0; i < ETAPAS_COMPRESSAO.length; i += 1) {
+      const etapa = ETAPAS_COMPRESSAO[i];
+      const escala = Math.min(
+        1,
+        etapa.maxLado / Math.max(image.naturalWidth, image.naturalHeight),
       );
-    });
-
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () =>
-        reject(new Error("Não foi possível ler a imagem comprimida."));
-      reader.readAsDataURL(blob);
-    });
+      const largura = Math.max(1, Math.round(image.naturalWidth * escala));
+      const altura = Math.max(1, Math.round(image.naturalHeight * escala));
+      const canvas = document.createElement("canvas");
+      canvas.width = largura;
+      canvas.height = altura;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Não foi possível processar a imagem.");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, largura, altura);
+      ctx.drawImage(image, 0, 0, largura, altura);
+      resultado = canvas.toDataURL("image/jpeg", etapa.qualidade);
+      if (resultado.length <= LIMITE_FOTO_CARACTERES) break;
+    }
+    if (!resultado) {
+      throw new Error("Não foi possível processar a imagem.");
+    }
+    if (resultado.length > LIMITE_FOTO_CARACTERES) {
+      throw new Error("A foto continua grande demais após a otimização.");
+    }
+    return resultado;
   }
 
   serviceSelect.replaceChildren(
@@ -275,7 +280,7 @@
       return;
     }
 
-    if (!["image/jpeg", "image/png"].includes(file.type)) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       clearPhoto();
       setFieldError(
         photoInput,
@@ -310,7 +315,7 @@
       setFieldError(
         photoInput,
         document.getElementById("photo-error"),
-        "Não foi possível preparar essa foto. Tente outro arquivo.",
+        "Não foi possível processar esta imagem. Escolha outra foto ou envie a avaliação sem foto.",
       );
     }
   });
@@ -333,7 +338,18 @@
     try {
       let photo = currentPhoto;
       if (photoInput.files[0] && !photo) {
-        photo = await (photoTask || compressPhoto(photoInput.files[0]));
+        try {
+          photo = await (photoTask || compressPhoto(photoInput.files[0]));
+        } catch (photoError) {
+          console.error("Falha ao preparar foto da avaliação:", photoError);
+          clearPhoto();
+          setFieldError(
+            photoInput,
+            document.getElementById("photo-error"),
+            "Não foi possível processar esta imagem. Escolha outra foto ou envie a avaliação sem foto.",
+          );
+          return;
+        }
       }
 
       const result = await api.submitReview({
