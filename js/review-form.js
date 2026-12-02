@@ -8,12 +8,13 @@
   const COMMENT_MAX_LENGTH = 150;
   const SERVICE_TYPES = [
     "Consulta geral",
-    "Microchip",
-    "Vacina",
     "Consulta pediátrica",
+    "Consulta geriátrica",
+    "Consulta de endocrinologia",
+    "Vacina",
+    "Microchip",
     "Atestado de viagem",
     "Aplicação de medicamento",
-    "Consulta de endocrinologia",
     "Coleta de exames",
   ];
 
@@ -343,6 +344,7 @@
         comment: commentInput.value.trim(),
         photo: photo || "",
         consent: document.getElementById("review-consent").checked,
+        autorizaFoto: document.querySelector('[name="autorizaFoto"]').checked,
         honeypot: honeypotInput.value,
       });
       if (!result || result.ok !== true) {
