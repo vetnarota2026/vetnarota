@@ -782,6 +782,68 @@ html.vn-home-page {
     overflow: hidden;
   }
 }
+
+/* Cabeçalho mobile da home: [logo] [Agendar] [menu]. */
+@media (width < 768px) {
+  /* Flex com logo à esquerda e ações coladas à direita. */
+  .vn-home-header .vn-header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  /* O nav deixa de gerar caixa; Agendar e menu viram itens diretos do flex. */
+  .vn-home-nav {
+    display: contents;
+  }
+  /* Logo à esquerda, bloco único, sem quebra de linha. */
+  .vn-home-header .vn-logo {
+    order: 0;
+    flex: 0 0 auto;
+    align-items: flex-start;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .vn-home-header .vn-logo-img {
+    width: auto;
+    max-height: clamp(16px, 5vw, 22px);
+  }
+  .vn-home-header .vn-logo-sub {
+    margin-top: 3px;
+    font-size: clamp(7px, 2vw, 9px);
+    letter-spacing: 0.06em;
+    text-align: left;
+    white-space: nowrap;
+  }
+  /* Agendar logo após a logo, empurrado para a direita. */
+  .vn-home-schedule {
+    order: 1;
+    margin-left: auto;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+  /* Menu na extrema direita, só com o ícone e alvo de toque de 44x44px. */
+  .vn-home-menu-wrap {
+    order: 2;
+    flex-shrink: 0;
+  }
+  .vn-home-menu-toggle .menu-label {
+    display: none;
+  }
+  .vn-home-menu-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .vn-home-menu-toggle svg {
+    width: 24px;
+    height: 24px;
+  }
+}
 /* 5. HERO --------------------------------------------------------------------- */
 .vn-hero {
   position: relative;
