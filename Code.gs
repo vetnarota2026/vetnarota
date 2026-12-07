@@ -34,12 +34,13 @@ const CONFIG_KEYS_ = [
 ];
 const SERVICE_TYPES_ = [
   "Consulta geral",
+  "Consulta pediátrica",
+  "Consulta geriátrica",
+  "Consulta de endocrinologia",
   "Microchip",
   "Vacina",
-  "Consulta pediátrica",
   "Atestado de viagem",
   "Aplicação de medicamento",
-  "Consulta de endocrinologia",
   "Coleta de exames",
 ];
 

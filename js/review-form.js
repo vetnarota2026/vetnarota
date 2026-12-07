@@ -17,8 +17,8 @@
     "Consulta pediátrica",
     "Consulta geriátrica",
     "Consulta de endocrinologia",
-    "Vacina",
     "Microchip",
+    "Vacina",
     "Atestado de viagem",
     "Aplicação de medicamento",
     "Coleta de exames",
@@ -393,7 +393,6 @@
         photo: photo || "",
         consent: document.getElementById("review-consent").checked,
         photoConsent: document.getElementById("review-photo-consent").checked,
-        autorizaFoto: document.querySelector('[name="autorizaFoto"]').checked,
         honeypot: honeypotInput.value,
       });
       if (!result || result.ok !== true) {
