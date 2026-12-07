@@ -30,6 +30,7 @@ const CONFIG_KEYS_ = [
   "ID_DA_PASTA_FOTOS",
   "SEGREDO",
   "PIN_ADMIN",
+  "TURNSTILE_SECRET",
 ];
 const SERVICE_TYPES_ = [
   "Consulta geral",
@@ -194,6 +195,9 @@ function submitReview_(request) {
   }
 
   checkSubmitRate_();
+  if (getConfigValue_("TURNSTILE_SECRET") && !verifyTurnstile_(request.turnstileToken)) {
+    throw new Error("Não foi possível confirmar a verificação de segurança. Tente novamente.");
+  }
   const review = validateSubmission_(request);
   const id = `${Date.now()}-${Utilities.getUuid().slice(0, 8)}`;
   const submittedAt = formatTimestamp_(new Date());
@@ -257,6 +261,38 @@ function submitReview_(request) {
   }
 
   return jsonOutput_({ ok: true, id: id, notificationSent: notificationSent });
+}
+
+function verifyTurnstile_(token) {
+  const secret = getConfigValue_("TURNSTILE_SECRET");
+  if (typeof token !== "string" || !token || token.length > 2048) return false;
+
+  let response;
+  try {
+    response = UrlFetchApp.fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "post",
+      payload: { secret: secret, response: token },
+      muteHttpExceptions: true,
+    });
+  } catch (error) {
+    console.error("Falha ao consultar a verificação de segurança:", error);
+    throw new Error("Não foi possível consultar a verificação de segurança. Tente novamente.");
+  }
+  if (response.getResponseCode() !== 200) {
+    console.error("Resposta HTTP inesperada na verificação de segurança:", response.getResponseCode());
+    throw new Error("Não foi possível consultar a verificação de segurança. Tente novamente.");
+  }
+  let result;
+  try {
+    result = JSON.parse(response.getContentText());
+  } catch (error) {
+    console.error("Resposta inválida na verificação de segurança:", error);
+    throw new Error("Não foi possível consultar a verificação de segurança. Tente novamente.");
+  }
+  if (!result || typeof result.success !== "boolean") {
+    throw new Error("Resposta inválida da verificação de segurança.");
+  }
+  return result.success;
 }
 
 function checkSubmitRate_() {
