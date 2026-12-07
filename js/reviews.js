@@ -27,6 +27,8 @@
   let currentPage = 1;
   let pageTransitioning = false;
   let noticeTimer = null;
+  let photoScrollY = null;
+  let savedBodyStyles = null;
 
   function sortReviews(items) {
     if (!Array.isArray(items)) {
@@ -352,10 +354,46 @@
 
   function openPhoto(button) {
     const image = button.querySelector("img");
-    if (!image) return;
-    lightboxImage.src = image.src;
+    if (!image || photoLightbox.open) return;
+    const source = new URL(image.src);
+    if (source.hostname === "drive.google.com" && source.pathname === "/thumbnail") {
+      source.searchParams.set("sz", "w1600");
+    }
+    lightboxImage.src = source.href;
     lightboxImage.alt = image.alt;
-    photoLightbox.showModal();
+
+    const bodyStyle = document.body.style;
+    const properties = ["overflow-x", "overflow-y", "padding-right"];
+    savedBodyStyles = properties.map((property) => ({
+      property,
+      value: bodyStyle.getPropertyValue(property),
+      priority: bodyStyle.getPropertyPriority(property),
+    }));
+    photoScrollY = window.scrollY;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    if (scrollbarWidth > 0) {
+      const padding = parseFloat(window.getComputedStyle(document.body).paddingRight);
+      bodyStyle.setProperty("padding-right", `${padding + scrollbarWidth}px`);
+    }
+    bodyStyle.setProperty("overflow-x", "hidden");
+    bodyStyle.setProperty("overflow-y", "hidden");
+    photoLightbox.setAttribute("open", "");
+  }
+
+  function closePhoto() {
+    if (!photoLightbox.open) return;
+    photoLightbox.removeAttribute("open");
+    savedBodyStyles.forEach(({ property, value, priority }) => {
+      if (value) document.body.style.setProperty(property, value, priority);
+      else document.body.style.removeProperty(property);
+    });
+    lightboxImage.removeAttribute("src");
+    lightboxImage.alt = "";
+    if (window.scrollY !== photoScrollY) {
+      console.warn("A posição da página mudou enquanto a foto estava aberta.");
+    }
+    savedBodyStyles = null;
+    photoScrollY = null;
   }
 
   grid.addEventListener("click", (event) => {
@@ -363,21 +401,15 @@
     if (photoButton) openPhoto(photoButton);
   });
 
-  section.querySelector("#vr-lightbox-close").addEventListener("click", () => {
-    photoLightbox.close();
-  });
+  section.querySelector("#vr-lightbox-close").addEventListener("click", closePhoto);
   photoLightbox.addEventListener("click", (event) => {
-    if (event.target === photoLightbox) photoLightbox.close();
+    if (event.target === photoLightbox) closePhoto();
   });
-  photoLightbox.addEventListener("close", () => {
-    lightboxImage.removeAttribute("src");
-    lightboxImage.alt = "";
+  photoLightbox.addEventListener("touchmove", (event) => event.preventDefault(), {
+    passive: false,
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && photoLightbox.open) {
-      event.preventDefault();
-      photoLightbox.close();
-    }
+    if (event.key === "Escape") closePhoto();
   });
 
   googleLink.href = GOOGLE_REVIEW_URL;
