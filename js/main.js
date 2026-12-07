@@ -44,6 +44,8 @@ const FERIADOS_FIXOS = [
   "2026-10-12", "2026-11-02", "2026-11-15", "2026-11-20", "2026-12-25",
   "2027-01-01", "2027-04-21", "2027-05-01", "2027-08-15", "2027-09-07",
   "2027-10-12", "2027-11-02", "2027-11-15", "2027-11-20", "2027-12-25",
+  "2028-01-01", "2028-04-21", "2028-05-01", "2028-08-15", "2028-09-07",
+  "2028-10-12", "2028-11-02", "2028-11-15", "2028-11-20", "2028-12-25",
 ];
 
 const toIsoDate = (date) =>
@@ -74,6 +76,7 @@ const FERIADOS = new Set([
   ...FERIADOS_FIXOS,
   ...feriadosMoveis(2026),
   ...feriadosMoveis(2027),
+  ...feriadosMoveis(2028),
 ]);
 const isFeriado = (date) => FERIADOS.has(toIsoDate(date));
 
@@ -712,7 +715,7 @@ form.addEventListener("submit", (e) => {
 
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
   window.open(url, "_blank", "noopener");
-  showToast("Agendamento enviado para o WhatsApp.", "success");
+  showToast("Para concluir, envie a mensagem no WhatsApp. Se ele não abrir, libere pop-ups ou use o botão de contato.");
 });
 
 /* INICIALIZAÇÃO -------------------------------------------------------------- */

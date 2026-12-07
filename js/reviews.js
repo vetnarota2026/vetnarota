@@ -26,7 +26,6 @@
   let isLoading = true;
   let currentPage = 1;
   let pageTransitioning = false;
-  let noticeTimer = null;
   let photoScrollY = null;
   let savedBodyStyles = null;
 
@@ -116,8 +115,7 @@
   function isSafePhotoSource(source) {
     return (
       typeof source === "string" &&
-      (/^https:\/\//i.test(source) ||
-        /^data:image\/jpeg;base64,/i.test(source))
+      /^https:\/\/(?:drive\.google\.com|lh3\.googleusercontent\.com)\//i.test(source)
     );
   }
 
@@ -310,38 +308,9 @@
     }, 180);
   }
 
-  function showNotice(message, actionLabel = "", action = null, duration = 4000) {
-    window.clearTimeout(noticeTimer);
-    notice.replaceChildren();
-
-    const text = document.createElement("span");
-    text.textContent = message;
-    notice.append(text);
-
-    if (action && actionLabel) {
-      const button = document.createElement("button");
-      button.className = "vr-undo-button";
-      button.type = "button";
-      button.textContent = actionLabel;
-      button.addEventListener(
-        "click",
-        () => {
-          hideNotice();
-          action();
-        },
-        { once: true },
-      );
-      notice.append(button);
-    }
-
+  function showNotice(message) {
+    notice.textContent = message;
     notice.classList.add("is-visible");
-    if (duration > 0) noticeTimer = window.setTimeout(hideNotice, duration);
-  }
-
-  function hideNotice() {
-    window.clearTimeout(noticeTimer);
-    notice.classList.remove("is-visible");
-    notice.replaceChildren();
   }
 
   function render() {
@@ -438,9 +407,6 @@
       render();
       showNotice(
         "Não foi possível carregar as avaliações agora. Tente novamente mais tarde.",
-        "",
-        null,
-        0,
       );
     });
 

@@ -128,19 +128,6 @@ function doPost(e) {
     const action = String(request.action || "submit");
 
     if (action === "submit") return submitReview_(request);
-    if (action === "verificarPin") {
-      checkAdminPin_(request.pin);
-      return jsonOutput_({ ok: true });
-    }
-    if (action === "excluir") {
-      checkAdminPin_(request.pin);
-      return jsonOutput_(changeReviewStatus_(request.id, "Excluído"));
-    }
-    if (action === "desfazerExclusao") {
-      checkAdminPin_(request.pin);
-      return jsonOutput_(changeReviewStatus_(request.id, "Aprovado", true));
-    }
-
     return jsonOutput_({ ok: false, error: "Ação não reconhecida." });
   } catch (error) {
     console.error("Erro no endpoint de avaliações:", error);
@@ -593,53 +580,142 @@ function getApprovedReviews_() {
     .sort((a, b) => Date.parse(b.data) - Date.parse(a.data));
 }
 
-function alertOlderPendingReviews() {
-  const recipients = String(getConfigValue_("ADMIN_EMAILS") || "")
-    .split(",")
-    .map((email) => email.trim())
-    .filter(Boolean);
-  if (!recipients.length) return;
-
-  const sheet = getReviewsSheet_();
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 2) return;
-
-  const now = new Date();
-  const todayKey = Utilities.formatDate(now, TIME_ZONE_, "yyyy-MM-dd");
-  const cutoff = now.getTime() - 3 * 24 * 60 * 60 * 1000;
-  const properties = PropertiesService.getScriptProperties();
-  const oldPending = sheet
-    .getRange(2, 1, lastRow - 1, REVIEW_HEADERS_.length)
-    .getValues()
-    .filter((row) => {
-      if (String(row[2]) !== "Pendente") return false;
-      const submittedAt = new Date(row[1]).getTime();
-      const alertKey = `VR_PENDING_ALERT_${String(row[0])}`;
-      return submittedAt < cutoff && properties.getProperty(alertKey) !== todayKey;
+function syncPhotoSharingWithStatus() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getReviewsSheet_();
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) return;
+    const rows = sheet.getRange(2, 1, lastRow - 1, 9).getValues();
+    let failed = false;
+    rows.forEach((row) => {
+      const url = String(row[8] || "");
+      if (!url) return;
+      try {
+        const match = url.match(/[?&]id=([^&]+)/);
+        if (!match) throw new Error("URL da foto inválida.");
+        const file = DriveApp.getFileById(decodeURIComponent(match[1]));
+        const shouldBePublic = String(row[2]) === "Aprovado";
+        const desiredAccess = shouldBePublic
+          ? DriveApp.Access.ANYONE_WITH_LINK
+          : DriveApp.Access.PRIVATE;
+        if (file.getSharingAccess() !== desiredAccess) {
+          setPhotoSharing_(url, shouldBePublic);
+        }
+      } catch (error) {
+        failed = true;
+        console.error("Falha ao sincronizar foto:", error);
+      }
     });
+    if (failed) throw new Error("Não foi possível sincronizar todas as fotos. Confira os registros.");
+  } finally {
+    lock.releaseLock();
+  }
+}
 
-  if (!oldPending.length) return;
+function installStatusSyncTrigger() {
+  ScriptApp.getProjectTriggers()
+    .filter((trigger) => trigger.getHandlerFunction() === "syncPhotoSharingWithStatus")
+    .forEach((trigger) => ScriptApp.deleteTrigger(trigger));
+  ScriptApp.newTrigger("syncPhotoSharingWithStatus")
+    .forSpreadsheet(getSpreadsheet_())
+    .onChange()
+    .create();
+}
 
-  const clinicName = getConfigValue_("NOME_CLINICA") || "Vet na Rota";
-  const lines = oldPending.map((row) =>
-    `${row[0]} — ${row[4]} / ${row[5]}, enviada em ${formatDateForDisplay_(row[1])}`,
-  );
-  const body = [
-    `${oldPending.length} avaliação(ões) aguardam aprovação há mais de 3 dias:`,
-    "",
-    ...lines,
-  ].join("\n");
-  const email = {
-    to: recipients[0],
-    subject: `[${clinicName}] Avaliações aguardando aprovação há mais de 3 dias`,
-    body: body,
-  };
-  if (recipients.length > 1) email.bcc = recipients.slice(1).join(",");
-  MailApp.sendEmail(email);
+function purgeExpiredPendingReviews() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getReviewsSheet_();
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) return;
+    const limit = Date.now() - 365 * 24 * 60 * 60 * 1000;
+    const rows = sheet.getRange(2, 1, lastRow - 1, 9).getValues();
+    let failed = false;
+    for (let index = rows.length - 1; index >= 0; index -= 1) {
+      const row = rows[index];
+      if (String(row[2]) === "Aprovado") continue;
+      const age = new Date(row[1]).getTime();
+      if (Number.isNaN(age)) {
+        console.error("Data inválida ao verificar avaliação para expurgo:", row[0]);
+        failed = true;
+        continue;
+      }
+      if (age > limit) continue;
+      const currentRow = sheet.getRange(index + 2, 1, 1, 9).getValues()[0];
+      if (String(currentRow[0]) !== String(row[0]) ||
+          String(currentRow[2]) !== String(row[2]) ||
+          String(currentRow[8] || "") !== String(row[8] || "")) {
+        console.error("Avaliação alterada durante o expurgo:", row[0]);
+        failed = true;
+        continue;
+      }
+      const fotoUrl = String(row[8] || "");
+      if (fotoUrl && !trashPhotoFromUrl_(fotoUrl)) {
+        failed = true;
+        continue;
+      }
+      sheet.deleteRow(index + 2);
+    }
+    if (failed) throw new Error("Não foi possível expurgar todas as avaliações. Confira os registros.");
+  } finally {
+    lock.releaseLock();
+  }
+}
 
-  oldPending.forEach((row) => {
-    properties.setProperty(`VR_PENDING_ALERT_${String(row[0])}`, todayKey);
-  });
+function alertOlderPendingReviews() {
+  try {
+    const recipients = String(getConfigValue_("ADMIN_EMAILS") || "")
+      .split(",")
+      .map((email) => email.trim())
+      .filter(Boolean);
+    if (!recipients.length) return;
+
+    const sheet = getReviewsSheet_();
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) return;
+
+    const now = new Date();
+    const todayKey = Utilities.formatDate(now, TIME_ZONE_, "yyyy-MM-dd");
+    const cutoff = now.getTime() - 3 * 24 * 60 * 60 * 1000;
+    const properties = PropertiesService.getScriptProperties();
+    const oldPending = sheet
+      .getRange(2, 1, lastRow - 1, REVIEW_HEADERS_.length)
+      .getValues()
+      .filter((row) => {
+        if (String(row[2]) !== "Pendente") return false;
+        const submittedAt = new Date(row[1]).getTime();
+        const alertKey = `VR_PENDING_ALERT_${String(row[0])}`;
+        return submittedAt < cutoff && properties.getProperty(alertKey) !== todayKey;
+      });
+
+    if (!oldPending.length) return;
+
+    const clinicName = getConfigValue_("NOME_CLINICA") || "Vet na Rota";
+    const lines = oldPending.map((row) =>
+      `${row[0]} — ${row[4]} / ${row[5]}, enviada em ${formatDateForDisplay_(row[1])}`,
+    );
+    const body = [
+      `${oldPending.length} avaliação(ões) aguardam aprovação há mais de 3 dias:`,
+      "",
+      ...lines,
+    ].join("\n");
+    const email = {
+      to: recipients[0],
+      subject: `[${clinicName}] Avaliações aguardando aprovação há mais de 3 dias`,
+      body: body,
+    };
+    if (recipients.length > 1) email.bcc = recipients.slice(1).join(",");
+    MailApp.sendEmail(email);
+
+    oldPending.forEach((row) => {
+      properties.setProperty(`VR_PENDING_ALERT_${String(row[0])}`, todayKey);
+    });
+  } finally {
+    purgeExpiredPendingReviews();
+  }
 }
 
 function checkAdminPin_(providedPin) {
@@ -874,10 +950,15 @@ function constantTimeEquals_(left, right) {
 
 function trashPhotoFromUrl_(url) {
   const match = String(url).match(/[?&]id=([^&]+)/);
-  if (!match) return;
+  if (!match) {
+    console.error("Não foi possível remover foto: URL inválida.");
+    return false;
+  }
   try {
     DriveApp.getFileById(decodeURIComponent(match[1])).setTrashed(true);
+    return true;
   } catch (error) {
     console.error("Não foi possível remover foto sem avaliação:", error);
+    return false;
   }
 }
