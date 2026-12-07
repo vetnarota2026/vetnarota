@@ -632,7 +632,7 @@ function setStep(n) {
   $("progressFill").style.width = `${(n / TOTAL_STEPS) * 100}%`;
   btnBack.classList.toggle("vn-invisible", n === 1);
   btnNext.textContent =
-    n === TOTAL_STEPS ? "Enviar agendamento pelo WhatsApp" : "Continuar";
+    n === TOTAL_STEPS ? "Abrir WhatsApp com meus dados" : "Continuar";
   if (n === TOTAL_STEPS) renderSummary();
 }
 
@@ -715,7 +715,9 @@ form.addEventListener("submit", (e) => {
 
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
   window.open(url, "_blank", "noopener");
-  showToast("Para concluir, envie a mensagem no WhatsApp. Se ele não abrir, libere pop-ups ou use o botão de contato.");
+  showToast(
+    "Seus dados foram preparados. Conclua o envio no WhatsApp para a solicitação chegar até nós. Se a aba do WhatsApp não abriu, libere pop-ups para este site ou use o botão de WhatsApp na seção de contato.",
+  );
 });
 
 /* INICIALIZAÇÃO -------------------------------------------------------------- */
