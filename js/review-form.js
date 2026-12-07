@@ -94,6 +94,17 @@
     return valid;
   }
 
+  function validatePhotoConsent() {
+    const field = document.getElementById("review-photo-consent");
+    const valid = !photoInput.files.length || field.checked;
+    setFieldError(
+      field,
+      document.getElementById("photo-consent-error"),
+      valid ? "" : "Marque a autorização da foto ou remova a foto.",
+    );
+    return valid;
+  }
+
   function validateForm() {
     let firstInvalid = null;
     const ratingValid = getSelectedRating() > 0;
@@ -125,6 +136,11 @@
         document.getElementById("review-consent"),
         document.getElementById("consent-error"),
         validateConsent,
+      ],
+      [
+        document.getElementById("review-photo-consent"),
+        document.getElementById("photo-consent-error"),
+        validatePhotoConsent,
       ],
     ];
 
@@ -162,6 +178,7 @@
     photoPreviewImage.removeAttribute("src");
     photoPreview.hidden = true;
     clearPhotoError();
+    validatePhotoConsent();
   }
 
   function loadImage(file) {
@@ -254,6 +271,7 @@
       validateName(patientInput, document.getElementById("patient-error"), "o nome do paciente")],
     [serviceSelect, validateService],
     [document.getElementById("review-consent"), validateConsent],
+    [document.getElementById("review-photo-consent"), validatePhotoConsent],
   ].forEach(([field, validate]) => {
     field.addEventListener("blur", () => {
       field.dataset.touched = "true";
@@ -271,6 +289,9 @@
 
   photoInput.addEventListener("change", async () => {
     clearPhotoError();
+    if (document.getElementById("review-photo-consent").dataset.touched === "true") {
+      validatePhotoConsent();
+    }
     currentPhoto = "";
     photoPreview.hidden = true;
     photoPreviewImage.removeAttribute("src");
@@ -336,10 +357,11 @@
     submitButton.setAttribute("aria-busy", "true");
 
     try {
+      const selectedPhoto = photoInput.files[0];
       let photo = currentPhoto;
-      if (photoInput.files[0] && !photo) {
+      if (selectedPhoto && !photo) {
         try {
-          photo = await (photoTask || compressPhoto(photoInput.files[0]));
+          photo = await (photoTask || compressPhoto(selectedPhoto));
         } catch (photoError) {
           console.error("Falha ao preparar foto da avaliação:", photoError);
           clearPhoto();
@@ -352,6 +374,16 @@
         }
       }
 
+      if (selectedPhoto !== photoInput.files[0]) {
+        setFieldError(
+          photoInput,
+          document.getElementById("photo-error"),
+          "A foto foi alterada durante o envio. Tente novamente.",
+        );
+        return;
+      }
+      if (!validatePhotoConsent()) return;
+
       const result = await api.submitReview({
         rating: getSelectedRating(),
         tutor: tutorInput.value.trim(),
@@ -360,6 +392,7 @@
         comment: commentInput.value.trim(),
         photo: photo || "",
         consent: document.getElementById("review-consent").checked,
+        photoConsent: document.getElementById("review-photo-consent").checked,
         autorizaFoto: document.querySelector('[name="autorizaFoto"]').checked,
         honeypot: honeypotInput.value,
       });

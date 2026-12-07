@@ -4,6 +4,7 @@ const REVIEW_SHEET_NAME_ = "Avaliações";
 const CONFIG_SHEET_NAME_ = "Config";
 const TIME_ZONE_ = "America/Sao_Paulo";
 const MAX_PHOTO_BYTES_ = 8 * 1024 * 1024;
+const RATE_LIMIT_PER_HOUR_ = 20;
 const APPROVAL_LINK_TTL_MS_ = 7 * 24 * 60 * 60 * 1000;
 const ADMIN_LOCKOUT_MS_ = 5 * 60 * 1000;
 const ADMIN_ATTEMPT_PROPERTY_ = "VR_ADMIN_ATTEMPTS";
@@ -170,6 +171,17 @@ function doGet(e) {
         );
       }
 
+      if (String(e.parameter.confirm || "") !== "1") {
+        const confirmUrl = `${ScriptApp.getService().getUrl()}?action=${encodeURIComponent(action)}&id=${encodeURIComponent(id)}&exp=${expiresAt}&sig=${encodeURIComponent(signature)}&confirm=1`;
+        return htmlOutput_(
+          action === "aprovar" ? "Aprovar esta avaliação?" : "Recusar esta avaliação?",
+          `<p>Nenhuma alteração foi feita ainda.</p>
+           <p><a href="${escapeHtml_(confirmUrl)}" style="display:inline-block;padding:16px 24px;border-radius:999px;background:#264E36;color:#fff;text-decoration:none;font-weight:bold">${
+             action === "aprovar" ? "Sim, publicar no site" : "Sim, recusar"
+           }</a></p>`,
+        );
+      }
+
       const nextStatus = action === "aprovar" ? "Aprovado" : "Recusado";
       const result = changeReviewStatus_(id, nextStatus);
       const siteUrl = getConfigValue_("SITE_URL");
@@ -194,11 +206,14 @@ function submitReview_(request) {
     return jsonOutput_({ ok: true, accepted: true });
   }
 
+  checkSubmitRate_();
   const review = validateSubmission_(request);
   const id = `${Date.now()}-${Utilities.getUuid().slice(0, 8)}`;
   const submittedAt = formatTimestamp_(new Date());
   let photoUrl = "";
-  let internalNote = "";
+  let internalNote = review.photoDiscarded
+    ? "Foto descartada: autorização de imagem não marcada."
+    : "";
 
   if (review.photo) {
     try {
@@ -257,6 +272,23 @@ function submitReview_(request) {
   return jsonOutput_({ ok: true, id: id, notificationSent: notificationSent });
 }
 
+function checkSubmitRate_() {
+  // O limite é global porque o Apps Script não expõe o IP.
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const cache = CacheService.getScriptCache();
+    const key = "VR_SUBMIT_" + Utilities.formatDate(new Date(), TIME_ZONE_, "yyyyMMddHH");
+    const current = Number(cache.get(key) || 0);
+    if (current >= RATE_LIMIT_PER_HOUR_) {
+      throw new Error("Muitas avaliações em sequência. Tente novamente mais tarde.");
+    }
+    cache.put(key, String(current + 1), 3600);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function validateSubmission_(request) {
   const rating = Number(request.rating);
   const tutor = typeof request.tutor === "string" ? request.tutor.trim() : "";
@@ -269,6 +301,7 @@ function validateSubmission_(request) {
     : "";
   const photo = typeof request.photo === "string" ? request.photo : "";
   const consent = request.consent === true || String(request.consent) === "true";
+  const photoConsent = request.photoConsent === true || String(request.photoConsent) === "true";
 
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     throw new Error("Selecione uma nota válida de 1 a 5.");
@@ -289,7 +322,8 @@ function validateSubmission_(request) {
     patient: patient,
     serviceType: serviceType,
     comment: comment,
-    photo: photo,
+    photo: photoConsent ? photo : "",
+    photoDiscarded: Boolean(photo && !photoConsent),
   };
 }
 
@@ -318,16 +352,23 @@ function saveReviewPhoto_(dataUrl, reviewId, patientName) {
   const folder = DriveApp.getFolderById(folderId);
   const file = folder.createFile(Utilities.newBlob(bytes, mimeType, filename));
 
-  try {
-    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  } catch (error) {
-    file.setTrashed(true);
-    throw new Error(
-      "O Google Drive não permitiu liberar a foto com acesso por link.",
-    );
-  }
-
   return `https://drive.google.com/thumbnail?id=${encodeURIComponent(file.getId())}&sz=w800`;
+}
+
+function setPhotoSharing_(url, liberar) {
+  if (!url) return;
+  const match = String(url).match(/[?&]id=([^&]+)/);
+  if (!match) throw new Error("URL da foto inválida.");
+  try {
+    const file = DriveApp.getFileById(decodeURIComponent(match[1]));
+    file.setSharing(
+      liberar ? DriveApp.Access.ANYONE_WITH_LINK : DriveApp.Access.PRIVATE,
+      DriveApp.Permission.VIEW,
+    );
+  } catch (error) {
+    console.error("Falha ao ajustar compartilhamento da foto:", error);
+    throw new Error("Não foi possível ajustar o compartilhamento da foto.");
+  }
 }
 
 function sendPendingReviewEmail_(review, id, submittedAt, photoUrl) {
@@ -350,8 +391,11 @@ function sendPendingReviewEmail_(review, id, submittedAt, photoUrl) {
   const approveUrl = createDecisionUrl_(appUrl, "aprovar", id);
   const rejectUrl = createDecisionUrl_(appUrl, "recusar", id);
   const clinicName = String(config.NOME_CLINICA || "Vet na Rota");
+  const photoReviewUrl = photoUrl
+    ? photoUrl.replace("/thumbnail?", "/open?").replace(/&sz=w800$/, "")
+    : "";
   const photoHtml = photoUrl
-    ? `<p style="margin:22px 0"><img src="${escapeHtml_(photoUrl)}" alt="Foto enviada" width="160" style="display:block;width:160px;height:160px;object-fit:cover;border-radius:14px"></p>`
+    ? `<p style="margin:22px 0"><a href="${escapeHtml_(photoReviewUrl)}">Abrir foto no Google Drive</a> (acesso restrito)</p>`
     : "";
   const commentHtml = review.comment
     ? `<blockquote style="margin:24px 0;padding:4px 0 4px 18px;border-left:3px solid #264E36;color:#264E36;font-family:Georgia,serif;font-size:18px;line-height:1.55">“${escapeHtml_(review.comment)}”</blockquote>`
@@ -395,6 +439,7 @@ function sendPendingReviewEmail_(review, id, submittedAt, photoUrl) {
     `Atendimento: ${review.serviceType}`,
     `Data: ${formatDateForDisplay_(submittedAt)}`,
     `Comentário: ${review.comment || "Nenhum comentário enviado."}`,
+    ...(photoReviewUrl ? [`Foto (acesso restrito): ${photoReviewUrl}`] : []),
     `Aprovar: ${approveUrl}`,
     `Recusar: ${rejectUrl}`,
     "A avaliação só aparece no site depois de aprovada.",
@@ -462,6 +507,7 @@ function changeReviewStatus_(id, nextStatus, allowUndo) {
 
     const currentStatus = String(sheet.getRange(rowNumber, 3).getValue());
     if (currentStatus === nextStatus) {
+      setPhotoSharing_(String(sheet.getRange(rowNumber, 9).getValue() || ""), nextStatus === "Aprovado");
       return {
         ok: true,
         title: nextStatus === "Aprovado" ? "Avaliação já aprovada" : "Avaliação já recusada",
@@ -491,9 +537,12 @@ function changeReviewStatus_(id, nextStatus, allowUndo) {
     }
 
     const timestamp = formatTimestamp_(new Date());
+    const fotoUrl = String(sheet.getRange(rowNumber, 9).getValue() || "");
+    if (nextStatus !== "Aprovado") setPhotoSharing_(fotoUrl, false);
     sheet.getRange(rowNumber, 3).setValue(nextStatus);
     sheet.getRange(rowNumber, 10).setValue(nextStatus === "Aprovado" ? timestamp : "");
     sheet.getRange(rowNumber, 11).setValue(nextStatus === "Recusado" ? timestamp : "");
+    if (nextStatus === "Aprovado") setPhotoSharing_(fotoUrl, true);
 
     const messages = {
       Aprovado: {
@@ -515,6 +564,13 @@ function changeReviewStatus_(id, nextStatus, allowUndo) {
   }
 }
 
+function shortTutorName_(value) {
+  const parts = String(value || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "";
+  if (parts.length === 1) return parts[0];
+  return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
+}
+
 function getApprovedReviews_() {
   const sheet = getReviewsSheet_();
   const lastRow = sheet.getLastRow();
@@ -527,7 +583,7 @@ function getApprovedReviews_() {
     .map((row) => ({
       id: String(row[0]),
       nota: Number(row[3]),
-      nomeTutor: String(row[4]),
+      nomeTutor: shortTutorName_(String(row[4])),
       nomePaciente: String(row[5]),
       tipoAtendimento: String(row[6]),
       comentario: String(row[7]),
