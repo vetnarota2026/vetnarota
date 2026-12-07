@@ -265,6 +265,7 @@ function submitReview_(request) {
 
 function verifyTurnstile_(token) {
   const secret = getConfigValue_("TURNSTILE_SECRET");
+  if (!secret) return true;
   if (typeof token !== "string" || !token || token.length > 2048) return false;
 
   let response;
