@@ -191,16 +191,17 @@ function doGet(e) {
       const id = String(e.parameter.id || "");
       const expiresAt = Number(e.parameter.exp || 0);
       const signature = String(e.parameter.sig || "");
+      const token = String(e.parameter.token || ""); // Token descartável
 
-      if (!verifyApprovalSignature_(id, action, expiresAt, signature)) {
+      if (!verifyApprovalSignature_(id, action, expiresAt, signature, token)) {
         return htmlOutput_(
           "Link inválido ou expirado",
-          "Este link não é válido ou já expirou. Nenhuma alteração foi feita.",
+          "Este link não é válido, já expirou ou já foi utilizado. Nenhuma alteração foi feita.",
         );
       }
 
       if (String(e.parameter.confirm || "") !== "1") {
-        const confirmUrl = `${ScriptApp.getService().getUrl()}?action=${encodeURIComponent(action)}&id=${encodeURIComponent(id)}&exp=${expiresAt}&sig=${encodeURIComponent(signature)}&confirm=1`;
+        const confirmUrl = `${ScriptApp.getService().getUrl()}?action=${encodeURIComponent(action)}&id=${encodeURIComponent(id)}&exp=${expiresAt}&sig=${encodeURIComponent(signature)}&token=${encodeURIComponent(token)}&confirm=1`;
         return htmlOutput_(
           action === "aprovar" ? "Aprovar esta avaliação?" : "Recusar esta avaliação?",
           `<p>Nenhuma alteração foi feita ainda.</p>
@@ -212,6 +213,11 @@ function doGet(e) {
 
       const nextStatus = action === "aprovar" ? "Aprovado" : "Recusado";
       const result = changeReviewStatus_(id, nextStatus);
+      
+      // Remover token após uso (one-time-use)
+      PropertiesService.getScriptProperties()
+        .deleteProperty(`VR_APPROVAL_TOKEN_${id}`);
+      
       const siteUrl = getConfigValue_("SITE_URL");
       const link = nextStatus === "Aprovado" && siteUrl
         ? `<p><a class="button" href="${escapeHtml_(siteUrl)}#avaliacoes">Ver avaliações no site</a></p>`
@@ -307,9 +313,16 @@ function submitReview_(request) {
 }
 
 function verifyTurnstile_(token) {
-  const secret = getConfigValue_("TURNSTILE_SECRET");
+  let secret = PropertiesService.getScriptProperties().getProperty("VR_TURNSTILE_SECRET");
+  
+  // Fallback para Config Sheet com log de aviso (não deruba ambiente)
   if (!secret) {
-    console.error("TURNSTILE_SECRET não está configurado na aba Config.");
+    console.warn("VR_TURNSTILE_SECRET não encontrado em ScriptProperties; lendo de Config Sheet (DEPRECATED)");
+    secret = getConfigValue_("TURNSTILE_SECRET");
+  }
+  
+  if (!secret) {
+    console.error("TURNSTILE_SECRET não está configurado em ScriptProperties nem na aba Config.");
     throw new Error("A verificação de segurança não está configurada. Tente novamente mais tarde.");
   }
   if (typeof token !== "string" || !token || token.length > 2048) return false;
@@ -343,19 +356,32 @@ function verifyTurnstile_(token) {
 }
 
 function checkSubmitRate_() {
-  // O limite é global porque o Apps Script não expõe o IP.
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   let shouldAlert = false;
   try {
     const cache = CacheService.getScriptCache();
-    const key = "VR_SUBMIT_" + Utilities.formatDate(new Date(), TIME_ZONE_, "yyyyMMddHH");
-    const current = Number(cache.get(key) || 0);
-    if (current >= RATE_LIMIT_PER_HOUR_) {
-      throw new Error("Muitas avaliações em sequência. Tente novamente mais tarde.");
+    
+    // Verificação 1: Rajada curta (máx 3 avaliações em 2 minutos)
+    const now = new Date();
+    const burstKey = "VR_BURST_" + Utilities.formatDate(now, TIME_ZONE_, "yyyyMMddHHmm");
+    const burstCount = Number(cache.get(burstKey) || 0);
+    if (burstCount >= 3) {
+      throw new Error("Muitas avaliações em sequência. Aguarde 2 minutos antes de enviar nova.");
     }
-    cache.put(key, String(current + 1), 3600);
-    shouldAlert = current + 1 === ALERT_THRESHOLD_;
+    
+    // Verificação 2: Limite por hora (máx 40 avaliações)
+    const hourlyKey = "VR_SUBMIT_" + Utilities.formatDate(now, TIME_ZONE_, "yyyyMMddHH");
+    const hourlyCount = Number(cache.get(hourlyKey) || 0);
+    if (hourlyCount >= RATE_LIMIT_PER_HOUR_) {
+      throw new Error("Limite de avaliações por hora atingido. Tente novamente mais tarde.");
+    }
+    
+    // Ambas verificações passaram, incrementa ambos contadores
+    cache.put(burstKey, String(burstCount + 1), 120); // 2 minutos
+    cache.put(hourlyKey, String(hourlyCount + 1), 3600); // 1 hora
+    
+    shouldAlert = hourlyCount + 1 === ALERT_THRESHOLD_;
   } finally {
     lock.releaseLock();
   }
@@ -558,7 +584,13 @@ function sendPendingReviewEmail_(review, id, submittedAt, photoUrl) {
 function createDecisionUrl_(baseUrl, action, id) {
   const expiresAt = Date.now() + APPROVAL_LINK_TTL_MS_;
   const signature = signApprovalAction_(id, action, expiresAt);
-  return `${baseUrl}?action=${encodeURIComponent(action)}&id=${encodeURIComponent(id)}&exp=${expiresAt}&sig=${encodeURIComponent(signature)}`;
+  
+  // Gerar token descartável (one-time-use)
+  const oneTimeToken = Utilities.getUuid();
+  PropertiesService.getScriptProperties()
+    .setProperty(`VR_APPROVAL_TOKEN_${id}`, oneTimeToken);
+  
+  return `${baseUrl}?action=${encodeURIComponent(action)}&id=${encodeURIComponent(id)}&exp=${expiresAt}&sig=${encodeURIComponent(signature)}&token=${encodeURIComponent(oneTimeToken)}`;
 }
 
 function signApprovalAction_(id, action, expiresAt) {
@@ -574,7 +606,7 @@ function signApprovalAction_(id, action, expiresAt) {
   return Utilities.base64EncodeWebSafe(digest).replace(/=+$/, "");
 }
 
-function verifyApprovalSignature_(id, action, expiresAt, receivedSignature) {
+function verifyApprovalSignature_(id, action, expiresAt, receivedSignature, oneTimeToken) {
   if (
     !id ||
     !Number.isFinite(expiresAt) ||
@@ -582,6 +614,15 @@ function verifyApprovalSignature_(id, action, expiresAt, receivedSignature) {
     !receivedSignature
   ) {
     return false;
+  }
+
+  // Verificar token descartável (one-time-use)
+  if (oneTimeToken) {
+    const storedToken = PropertiesService.getScriptProperties()
+      .getProperty(`VR_APPROVAL_TOKEN_${id}`);
+    if (!storedToken || storedToken !== oneTimeToken) {
+      return false; // Token não existe ou já foi usado
+    }
   }
 
   try {
