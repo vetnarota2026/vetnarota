@@ -156,6 +156,8 @@
               src="img/fotocapa.png"
               alt="Veterinárias da Vet na Rota com um cachorro e um gato"
               data-fallback
+              fetchpriority="high"
+              decoding="async"
             />
           </div>
         </div>
@@ -409,6 +411,7 @@
                   alt="Gabriele Gonçalves segurando um gato"
                   data-fallback
                   loading="lazy"
+                  decoding="async"
                 />
               </div>
               <div class="vn-team-body">
@@ -452,6 +455,7 @@
                   alt="Daniella Feitosa segurando um cachorro"
                   data-fallback
                   loading="lazy"
+                  decoding="async"
                 />
               </div>
               <div class="vn-team-body">
@@ -654,7 +658,7 @@
                 data-src="img/bingo.jpg"
                 aria-label="Ampliar foto de Bingo e Ravena"
               >
-                <img src="img/bingo-quadrada.jpg" alt="Bingo e Ravena" />
+                <img src="img/bingo-quadrada.jpg" alt="Bingo e Ravena" loading="lazy" decoding="async" />
               </button>
               <div>
                 <h3>Bingo e Ravena <span class="age">2 e 5 anos</span></h3>
@@ -668,7 +672,7 @@
                 data-src="img/Boris.jpeg"
                 aria-label="Ampliar foto de Boris"
               >
-                <img src="img/Boris-quadrada.jpg" alt="Boris" />
+                <img src="img/Boris-quadrada.jpg" alt="Boris" loading="lazy" decoding="async" />
               </button>
               <div>
                 <h3>Boris <span class="age">10 anos</span></h3>
@@ -682,7 +686,7 @@
                 data-src="img/Bella.jpg"
                 aria-label="Ampliar foto de Bella"
               >
-                <img src="img/Bella-quadrada.jpg" alt="Bella" />
+                <img src="img/Bella-quadrada.jpg" alt="Bella" loading="lazy" decoding="async" />
               </button>
               <div>
                 <h3>Bella <span class="age">10 anos</span></h3>
@@ -696,7 +700,7 @@
                 data-src="img/harry.jpeg"
                 aria-label="Ampliar foto de Harry Potter"
               >
-                <img src="img/harry-quadrada.jpg" alt="Harry Potter" />
+                <img src="img/harry-quadrada.jpg" alt="Harry Potter" loading="lazy" decoding="async" />
               </button>
               <div>
                 <h3>Harry Potter <span class="age">11 anos</span></h3>
@@ -710,7 +714,7 @@
                 data-src="img/Lilá.jpg"
                 aria-label="Ampliar foto de Lilá"
               >
-                <img src="img/Lilá-quadrada.jpg" alt="Lilá" />
+                <img src="img/Lilá-quadrada.jpg" alt="Lilá" loading="lazy" decoding="async" />
               </button>
               <div>
                 <h3>Lilá <span class="age">4 anos</span></h3>
@@ -724,7 +728,7 @@
                 data-src="img/lula-vet.jpg"
                 aria-label="Ampliar foto de Lulinha"
               >
-                <img src="img/lula-vet.jpg" alt="Lulinha" />
+                <img src="img/lula-vet.jpg" alt="Lulinha" loading="lazy" decoding="async" />
               </button>
               <div>
                 <h3>Lulinha <span class="age">4 meses</span></h3>
@@ -738,7 +742,7 @@
                 data-src="img/Pipoca.jpeg"
                 aria-label="Ampliar foto de Pipoca"
               >
-                <img src="img/Pipoca-quadrada.jpg" alt="Pipoca" />
+                <img src="img/Pipoca-quadrada.jpg" alt="Pipoca" loading="lazy" decoding="async" />
               </button>
               <div>
                 <h3>Pipoca <span class="age">7 anos</span></h3>
@@ -752,7 +756,7 @@
                 data-src="img/Polly.jpeg"
                 aria-label="Ampliar foto de Polly"
               >
-                <img src="img/Polly-quadrada.jpg" alt="Polly" />
+                <img src="img/Polly-quadrada.jpg" alt="Polly" loading="lazy" decoding="async" />
               </button>
               <div>
                 <h3>Polly <span class="age">6 anos</span></h3>
@@ -766,7 +770,7 @@
                 data-src="img/tucupi.jpeg"
                 aria-label="Ampliar foto de Tucupi"
               >
-                <img src="img/tucupi-quadrada.jpg" alt="Tucupi" />
+                <img src="img/tucupi-quadrada.jpg" alt="Tucupi" loading="lazy" decoding="async" />
               </button>
               <div>
                 <h3>Tucupi <span class="age">6 anos</span></h3>
@@ -1828,6 +1832,25 @@
       const AVALIAR_NO_GOOGLE = "https://g.page/r/CZmsmcgtV8kBEAI/review";
       const PERFIL_NO_GOOGLE = "https://maps.google.com/?cid=128729918507429017";
 
+      function iniciarAvisoFallback() {
+        setTimeout(function () {
+          var widget = document.querySelector(".sk-ww-google-reviews");
+          if (!widget || widget.childElementCount || widget.textContent.trim()) return;
+          var aviso = document.createElement("p");
+          aviso.className = "vr-google-fallback";
+          aviso.appendChild(
+            document.createTextNode("Não foi possível carregar as avaliações agora. ")
+          );
+          var link = document.createElement("a");
+          link.href = PERFIL_NO_GOOGLE;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Ver avaliações no Google";
+          aviso.appendChild(link);
+          widget.parentNode.appendChild(aviso);
+        }, 8000);
+      }
+
       (function () {
         document.getElementById("vr-google-link").href = AVALIAR_NO_GOOGLE;
         document.getElementById("vr-google-profile-link").href = PERFIL_NO_GOOGLE;
@@ -1851,27 +1874,36 @@
           attributeFilter: ["aria-label"]
         });
         atualizarPainelSite();
-
-        window.addEventListener("load", function () {
-          setTimeout(function () {
-            var widget = document.querySelector(".sk-ww-google-reviews");
-            if (!widget || widget.childElementCount || widget.textContent.trim()) return;
-            var aviso = document.createElement("p");
-            aviso.className = "vr-google-fallback";
-            aviso.appendChild(
-              document.createTextNode("Não foi possível carregar as avaliações agora. ")
-            );
-            var link = document.createElement("a");
-            link.href = PERFIL_NO_GOOGLE;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            link.textContent = "Ver avaliações no Google";
-            aviso.appendChild(link);
-            widget.parentNode.appendChild(aviso);
-          }, 8000);
-        });
       })();
     </script>
-    <script src="https://widgets.sociablekit.com/google-reviews/widget.js" defer></script>
+    <script>
+      (function () {
+        var alvo = document.getElementById("google-reviews-widget");
+        if (!alvo) return;
+        var carregado = false;
+        function carregarWidget() {
+          if (carregado) return;
+          carregado = true;
+          var s = document.createElement("script");
+          s.src = "https://widgets.sociablekit.com/google-reviews/widget.js";
+          s.defer = true;
+          document.body.appendChild(s);
+          iniciarAvisoFallback();
+        }
+        if (!("IntersectionObserver" in window)) {
+          carregarWidget();
+          return;
+        }
+        var observador = new IntersectionObserver(function (entradas) {
+          entradas.forEach(function (entrada) {
+            if (entrada.isIntersecting) {
+              observador.disconnect();
+              carregarWidget();
+            }
+          });
+        }, { rootMargin: "400px" });
+        observador.observe(alvo);
+      })();
+    </script>
   </body>
 </html>
