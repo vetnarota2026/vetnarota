@@ -1,21 +1,4 @@
 /* Evaluation-page and review-administration components. */
-.vr-undo-button:focus-visible {
-  outline: 3px solid #e8ac75;
-  outline-offset: 3px;
-}
-.vr-review-card.is-new {
-  animation: vr-review-enter 0.35s ease both;
-}
-@keyframes vr-review-enter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 .vr-notice {
   display: none;
   align-items: center;
@@ -32,18 +15,6 @@
 .vr-notice.is-visible {
   display: flex;
 }
-.vr-undo-button {
-  min-height: 44px;
-  padding: 7px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: #e8f0e4;
-  color: #264e36;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
-}
-
 .vr-evaluation-page {
   min-height: 100vh;
   background: var(--vn-light);
@@ -449,7 +420,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .vr-review-card.is-new,
   .vr-submit,
   .vr-form-field input,
   .vr-form-field select,
