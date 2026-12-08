@@ -216,7 +216,7 @@ function doGet(e) {
       
       // Remover token após uso (one-time-use)
       PropertiesService.getScriptProperties()
-        .deleteProperty(`VR_APPROVAL_TOKEN_${id}`);
+        .deleteProperty(`VR_APPROVAL_TOKEN_${action}_${id}`);
       
       const siteUrl = getConfigValue_("SITE_URL");
       const link = nextStatus === "Aprovado" && siteUrl
@@ -364,7 +364,9 @@ function checkSubmitRate_() {
     
     // Verificação 1: Rajada curta (máx 3 avaliações em 2 minutos)
     const now = new Date();
-    const burstKey = "VR_BURST_" + Utilities.formatDate(now, TIME_ZONE_, "yyyyMMddHHmm");
+    const burstWindow = Utilities.formatDate(now, TIME_ZONE_, "yyyyMMddHH");
+    const burstBucket = Math.floor(Number(Utilities.formatDate(now, TIME_ZONE_, "mm")) / 2);
+    const burstKey = `VR_BURST_${burstWindow}_${burstBucket}`;
     const burstCount = Number(cache.get(burstKey) || 0);
     if (burstCount >= 3) {
       throw new Error("Muitas avaliações em sequência. Aguarde 2 minutos antes de enviar nova.");
@@ -588,7 +590,7 @@ function createDecisionUrl_(baseUrl, action, id) {
   // Gerar token descartável (one-time-use)
   const oneTimeToken = Utilities.getUuid();
   PropertiesService.getScriptProperties()
-    .setProperty(`VR_APPROVAL_TOKEN_${id}`, oneTimeToken);
+    .setProperty(`VR_APPROVAL_TOKEN_${action}_${id}`, oneTimeToken);
   
   return `${baseUrl}?action=${encodeURIComponent(action)}&id=${encodeURIComponent(id)}&exp=${expiresAt}&sig=${encodeURIComponent(signature)}&token=${encodeURIComponent(oneTimeToken)}`;
 }
@@ -619,7 +621,7 @@ function verifyApprovalSignature_(id, action, expiresAt, receivedSignature, oneT
   // Verificar token descartável (one-time-use)
   if (oneTimeToken) {
     const storedToken = PropertiesService.getScriptProperties()
-      .getProperty(`VR_APPROVAL_TOKEN_${id}`);
+      .getProperty(`VR_APPROVAL_TOKEN_${action}_${id}`);
     if (!storedToken || storedToken !== oneTimeToken) {
       return false; // Token não existe ou já foi usado
     }
@@ -734,7 +736,10 @@ function getApprovedReviews_() {
 
 function syncPhotoSharingWithStatus() {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  if (!lock.tryLock(2000)) {
+    console.log("Outra sincronização em andamento. Saindo.");
+    return;
+  }
   try {
     const sheet = getReviewsSheet_();
     const lastRow = sheet.getLastRow();
