@@ -38,10 +38,9 @@ const SERVICE_TYPES_ = [
   "Consulta geriátrica",
   "Consulta de endocrinologia",
   "Vacinação",
-  "Microchipagem",
-  "Atestado de viagem",
-  "Curativo e aplicação de medicamento",
   "Coleta de exames",
+  "Microchip e atestado de viagem",
+  "Curativo e aplicação de medicamento",
 ];
 
 function setupReviewsSpreadsheet() {

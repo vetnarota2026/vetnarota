@@ -313,10 +313,9 @@ const petFieldsHtml = (i) => `
           <option>Consulta geriátrica</option>
           <option>Consulta de endocrinologia</option>
           <option>Vacinação</option>
-          <option>Microchipagem</option>
-          <option>Atestado de viagem</option>
-          <option>Curativo e aplicação de medicamento</option>
           <option>Coleta de exames</option>
+          <option>Microchip e atestado de viagem</option>
+          <option>Curativo e aplicação de medicamento</option>
         </select></div>
       <div class="vn-field full"><label for="pet${i}-obs">Motivo da consulta</label>
         <textarea id="pet${i}-obs" rows="2" placeholder="Ex.: Check-up de rotina, vômito, vacinação pendente..."></textarea></div>
