@@ -362,13 +362,14 @@
     formError.hidden = true;
     formError.textContent = "";
     if (isSubmitting || !validateForm()) return;
-    const turnstileInput = form.querySelector('[name="cf-turnstile-response"]');
-    const turnstileToken = turnstileInput ? turnstileInput.value : "";
-    if (!turnstileToken) {
-      formError.textContent = "Confirme a verificação de segurança antes de enviar.";
+       if (!turnstileToken) {
+      formError.textContent = turnstilePronto()
+        ? "Confirme a verificação de segurança antes de enviar."
+        : "A verificação de segurança não carregou. Recarregue a página ou envie sua avaliação para " + EMAIL_CONTATO + ".";
       formError.hidden = false;
       return;
     }
+
 
     isSubmitting = true;
     submitButton.disabled = true;
