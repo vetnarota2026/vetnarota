@@ -17,16 +17,17 @@
     "Consulta pediátrica",
     "Consulta geriátrica",
     "Consulta de endocrinologia",
-    "Microchip",
-    "Vacina",
+    "Vacinação",
+    "Microchipagem",
     "Atestado de viagem",
-    "Aplicação de medicamento",
+    "Curativo e aplicação de medicamento",
     "Coleta de exames",
   ];
 
   const api = window.VetNaRotaReviewsApi;
   const form = document.getElementById("review-form");
   const tutorInput = document.getElementById("review-tutor");
+  const emailInput = document.getElementById("review-email");
   const patientInput = document.getElementById("review-patient");
   const serviceSelect = document.getElementById("review-service");
   const serviceWrap = document.querySelector(".vr-select-wrap");
@@ -83,6 +84,13 @@
     return valid;
   }
 
+  function validateEmail() {
+    const value = emailInput.value.trim();
+    const valid = !value || (value.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
+    setFieldError(emailInput, document.getElementById("email-error"), valid ? "" : "Informe um e-mail válido.");
+    return valid;
+  }
+
   function validateConsent() {
     const field = document.getElementById("review-consent");
     const valid = field.checked;
@@ -121,6 +129,11 @@
         tutorInput,
         document.getElementById("tutor-error"),
         () => validateName(tutorInput, document.getElementById("tutor-error"), "o nome do tutor"),
+      ],
+      [
+        emailInput,
+        document.getElementById("email-error"),
+        validateEmail,
       ],
       [
         patientInput,
@@ -238,7 +251,6 @@
   );
   serviceSelect.selectedIndex = -1;
   serviceWrap.classList.add("is-placeholder");
-  serviceSelect.setAttribute("aria-description", "Selecione uma opção para confirmar.");
   commentInput.maxLength = COMMENT_MAX_LENGTH;
   updateCommentCount();
 
@@ -267,6 +279,7 @@
   [
     [tutorInput, () =>
       validateName(tutorInput, document.getElementById("tutor-error"), "o nome do tutor")],
+    [emailInput, validateEmail],
     [patientInput, () =>
       validateName(patientInput, document.getElementById("patient-error"), "o nome do paciente")],
     [serviceSelect, validateService],
@@ -306,7 +319,7 @@
       setFieldError(
         photoInput,
         document.getElementById("photo-error"),
-        "Envie uma imagem JPG ou PNG.",
+        "Envie uma imagem JPG, PNG ou WEBP.",
       );
       return;
     }
@@ -350,6 +363,13 @@
     formError.hidden = true;
     formError.textContent = "";
     if (isSubmitting || !validateForm()) return;
+    const turnstileInput = form.querySelector('[name="cf-turnstile-response"]');
+    const turnstileToken = turnstileInput ? turnstileInput.value : "";
+    if (!turnstileToken) {
+      formError.textContent = "Confirme a verificação de segurança antes de enviar.";
+      formError.hidden = false;
+      return;
+    }
 
     isSubmitting = true;
     submitButton.disabled = true;
@@ -387,12 +407,15 @@
       const result = await api.submitReview({
         rating: getSelectedRating(),
         tutor: tutorInput.value.trim(),
+        email: emailInput.value.trim(),
         patient: patientInput.value.trim(),
         serviceType: serviceSelect.value,
         comment: commentInput.value.trim(),
         photo: photo || "",
         consent: document.getElementById("review-consent").checked,
+        consentVersion: "v1-2026-12",
         photoConsent: document.getElementById("review-photo-consent").checked,
+        turnstileToken: turnstileToken,
         honeypot: honeypotInput.value,
       });
       if (!result || result.ok !== true) {
@@ -403,9 +426,10 @@
       successMessage.hidden = false;
       successMessage.classList.add("is-visible");
       successMessage.textContent =
-        "Avaliação enviada! Ela será publicada no site após a revisão da nossa equipe.";
+        "Avaliação enviada! Ela será analisada pela nossa equipe e, se aprovada e autorizada, publicada no site.";
       successMessage.focus();
     } catch (error) {
+      if (window.turnstile) window.turnstile.reset();
       console.error("Falha ao publicar avaliação:", error);
       formError.textContent =
         error.message || "Não foi possível enviar. Tente novamente.";

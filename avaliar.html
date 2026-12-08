@@ -17,6 +17,7 @@
     />
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/reviews.css" />
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <script>
       document.documentElement.classList.add("js");
     </script>
@@ -102,7 +103,7 @@
           </svg>
         </button>
       </div>
-      <nav class="vn-mobile-menu" id="mobileMenu" aria-label="Navegação móvel">
+      <nav class="vn-mobile-menu" id="mobileMenu" role="dialog" aria-modal="true" aria-label="Navegação móvel">
         <a href="index.html#inicio" aria-label="Início">Início</a>
         <a
           href="index.html#empresa"
@@ -233,6 +234,13 @@
           </div>
 
           <div class="vr-form-field">
+            <label for="review-email">Seu e-mail (opcional)</label>
+            <input id="review-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" aria-describedby="email-hint email-error" />
+            <span class="vr-field-hint" id="email-hint">Não será publicado. Usamos apenas para confirmar a autoria e avisar quando a avaliação for publicada.</span>
+            <span class="vr-field-error" id="email-error"></span>
+          </div>
+
+          <div class="vr-form-field">
             <label for="review-patient">
               Nome do paciente <span aria-hidden="true">*</span>
             </label>
@@ -256,12 +264,13 @@
                 id="review-service"
                 name="serviceType"
                 required
-                aria-describedby="service-error"
+                aria-describedby="service-hint service-error"
               ></select>
               <span class="vr-select-placeholder" aria-hidden="true">
                 Consulta geral
               </span>
             </div>
+            <span class="vr-field-hint" id="service-hint">Selecione uma opção para confirmar.</span>
             <p class="vr-field-error" id="service-error" aria-live="polite"></p>
           </div>
 
@@ -338,17 +347,18 @@
                 type="checkbox"
                 aria-describedby="photo-consent-error"
               />
-              <span>Autorizo também a publicação da foto do meu pet junto da avaliação. Marque apenas se quiser que a foto apareça no site.</span>
+              <span>Autorizo também a publicação da foto do meu pet junto da avaliação. A foto fica armazenada em serviço de nuvem e pode ser acessada por qualquer pessoa que tenha o endereço da imagem, inclusive fora deste site. Marque apenas se quiser que a foto apareça.</span>
             </label>
             <p class="vr-field-error" id="photo-consent-error" aria-live="polite"></p>
             <p class="vr-consent-support">
-              A avaliação passa por revisão antes de ser publicada. Você pode retirar esta autorização a qualquer momento pelo e-mail vetnarota2026@gmail.com. Saiba mais na
+              A avaliação passa por revisão antes de ser publicada. Você pode retirar esta autorização a qualquer momento, com efeito em até 5 dias úteis, pelo e-mail vetnarota2026@gmail.com. Saiba mais na
               <a href="politica-de-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.
             </p>
             <p class="vr-field-error" id="consent-error" aria-live="polite"></p>
           </div>
 
           <p class="vr-form-error" id="form-error" role="alert" hidden></p>
+          <div class="cf-turnstile" data-sitekey="0x4AAAAAAGlcgZEzCm_m6so4" data-language="pt-BR"></div>
           <button class="vr-submit" id="review-submit" type="submit">
             Enviar avaliação
           </button>

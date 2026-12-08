@@ -155,7 +155,7 @@
 .vr-form-field input::placeholder,
 .vr-form-field textarea::placeholder {
   color: #333333;
-  opacity: 0.58;
+  opacity: 0.72;
 }
 .vr-form-field input:focus-visible,
 .vr-form-field select:focus-visible,

@@ -357,7 +357,7 @@ summary:focus-visible {
   .vn-g2,
   .vn-g3,
   .vn-g4 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .vn-section {
     padding: 40px 0;
@@ -447,7 +447,7 @@ summary:focus-visible {
   flex: 0 0 auto;
   color: var(--vn-dark);
   font-weight: 600;
-  font-size: clamp(11px, 0.95vw, 15px);
+  font-size: clamp(13px, 0.95vw, 15px);
   padding: 6px 0;
   white-space: nowrap;
   transition:
@@ -570,6 +570,17 @@ summary:focus-visible {
 @media (min-width: 1101px) {
   .vn-nav a {
     font-size: 15px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1024px) {
+  .vn-header-menu {
+    padding-left: 12px;
+  }
+  .vn-nav {
+    gap: 10px;
+  }
+  .vn-header-actions .vn-btn {
+    margin-left: 10px;
   }
 }
 @media (max-width: 900px) {
@@ -705,40 +716,8 @@ html.vn-home-page {
   display: none;
 }
 @media (width < 768px) {
-  .vn-home-header .vn-header-inner {
-    padding-right: 12px;
-    padding-left: 12px;
-  }
-  .vn-home-header .vn-logo {
-    flex: 0 1 183px;
-    min-width: 0;
-  }
-  .vn-home-header .vn-logo-img {
-    height: auto;
-    max-height: 22px;
-  }
-  .vn-home-header .vn-logo-sub {
-    font-size: clamp(0.47rem, 2.4vw, 0.66rem);
-    letter-spacing: 0.1em;
-  }
-  .vn-home-nav {
-    gap: 8px;
-  }
   .vn-home-nav-link {
     display: none;
-  }
-  .vn-home-schedule {
-    order: -1;
-    padding: 9px 8px;
-    font-size: 0.82rem;
-  }
-  .vn-home-menu-toggle {
-    gap: 4px;
-    font-size: 0.82rem;
-  }
-  .vn-home-menu-toggle svg {
-    width: 20px;
-    height: 20px;
   }
   .vn-home-menu-backdrop {
     display: block;
@@ -781,16 +760,14 @@ html.vn-home-page {
   body.vn-home-menu-open {
     overflow: hidden;
   }
-}
-
-/* Cabeçalho mobile da home: [logo] [Agendar] [menu]. */
-@media (width < 768px) {
+  /* Cabeçalho mobile da home: [logo] [Agendar] [menu]. */
   /* Flex com logo à esquerda e ações coladas à direita. */
   .vn-home-header .vn-header-inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    padding-right: 12px;
     padding-left: 22px; /* mesmo respiro lateral do .vn-wrap, alinhando a logo ao conteúdo */
   }
   /* O nav deixa de gerar caixa; Agendar e menu viram itens diretos do flex. */
@@ -801,6 +778,7 @@ html.vn-home-page {
   .vn-home-header .vn-logo {
     order: 0;
     flex: 0 0 auto;
+    min-width: 0;
     align-items: stretch;
     align-self: center;
     justify-content: center;
@@ -823,7 +801,7 @@ html.vn-home-page {
     width: 100%;
     margin: 0;
     padding: 0 0 0 0.06em; /* compensa o espaço fantasma do letter-spacing após a última letra */
-    font-size: clamp(7px, 2vw, 9px);
+    font-size: clamp(10px, 2.6vw, 11px);
     letter-spacing: 0.06em;
     line-height: 1.2;
     text-align: center;
@@ -859,6 +837,31 @@ html.vn-home-page {
     height: 24px;
   }
 }
+@media (max-width: 400px) {
+  .vn-home-header .vn-header-inner,
+  .vr-evaluation-page .vn-header-inner {
+    padding-right: 10px;
+    padding-left: 10px;
+    gap: 4px;
+  }
+  .vn-home-schedule,
+  .vr-evaluation-page .vn-header-actions .vn-btn {
+    padding-right: 8px;
+    padding-left: 8px;
+    font-size: 13px;
+  }
+  .vr-evaluation-page .vn-logo-img {
+    width: 150px;
+    height: auto;
+  }
+  .vr-evaluation-page .vn-logo-sub {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  .vr-evaluation-page .vn-burger {
+    flex-shrink: 0;
+  }
+}
 /* 5. HERO --------------------------------------------------------------------- */
 .vn-hero {
   position: relative;
@@ -882,6 +885,9 @@ html.vn-home-page {
   padding-bottom: 100px;
 }
 @media (max-width: 900px) {
+  .vn-hero-copy {
+    padding-bottom: 32px;
+  }
   .vn-hero-grid {
     grid-template-columns: 1fr;
   }
@@ -975,7 +981,8 @@ html.vn-home-page {
   }
   .vn-hero-photo {
     max-width: 340px;
-    height: 380px;
+    height: auto;
+    max-height: 340px;
   }
 }
 
@@ -1094,12 +1101,16 @@ html.vn-home-page {
 .vn-patient p {
   margin: 6px 0 0;
 }
+.vn-patient > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .vn-avatar-sm {
   width: 52px;
   height: 52px;
   flex-shrink: 0;
   border-radius: 14px;
-  background: var(--vn-soft);
+  background: var(--vn-dark);
   color: #fff;
   display: flex;
   align-items: center;
@@ -1514,7 +1525,7 @@ body.lightbox-aberto {
 .vr-empty-copy {
   margin-top: auto;
   padding-top: 24px;
-  color: rgba(51, 51, 51, 0.58);
+  color: rgba(51, 51, 51, 0.75);
   font-family: var(--vn-sans);
   font-size: 0.93rem;
 }
@@ -1607,6 +1618,9 @@ body.lightbox-aberto {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   clip-path: inset(50%);
+}
+.vr-evaluation-page .vr-visually-hidden {
+  left: -9999px;
 }
 .vr-lightbox {
   position: fixed;
@@ -1845,6 +1859,14 @@ body.lightbox-aberto {
   text-align: center;
   font-size: 0.82rem;
   font-weight: 700;
+}
+@media (max-width: 400px) {
+  .vn-step .label {
+    display: none;
+  }
+  .vn-step {
+    font-size: 0.72rem;
+  }
 }
 .vn-step .n {
   width: 36px;
@@ -2119,6 +2141,11 @@ body.lightbox-aberto {
 .vn-day.blank {
   visibility: hidden;
 } /* células vazias antes do dia 1 */
+@media (max-width: 640px) {
+  .vn-calendar { padding: 12px; }
+  .vn-cal-grid { gap: 4px; }
+  .vn-day { padding: 12px 0; }
+}
 
 /* Horários. */
 .vn-times {
@@ -2241,6 +2268,11 @@ body.lightbox-aberto {
   display: flex;
   gap: 16px;
   align-items: flex-start;
+  min-width: 0;
+}
+.vn-contact-card > div:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .vn-contact-card .vn-icon {
   margin-bottom: 0;
@@ -2280,6 +2312,11 @@ body.lightbox-aberto {
   padding: 70px 0 30px;
   background: var(--vn-dark);
   color: var(--vn-light);
+}
+@media (max-width: 640px) {
+  .vn-footer {
+    padding-bottom: 100px;
+  }
 }
 .vn-footer-grid {
   display: grid;

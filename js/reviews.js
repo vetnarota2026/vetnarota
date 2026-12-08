@@ -28,6 +28,7 @@
   let pageTransitioning = false;
   let photoScrollY = null;
   let savedBodyStyles = null;
+  let photoOpener = null;
 
   function sortReviews(items) {
     if (!Array.isArray(items)) {
@@ -346,7 +347,9 @@
     }
     bodyStyle.setProperty("overflow-x", "hidden");
     bodyStyle.setProperty("overflow-y", "hidden");
+    photoOpener = button;
     photoLightbox.setAttribute("open", "");
+    section.querySelector("#vr-lightbox-close").focus({ preventScroll: true });
   }
 
   function closePhoto() {
@@ -363,6 +366,8 @@
     }
     savedBodyStyles = null;
     photoScrollY = null;
+    if (photoOpener && photoOpener.isConnected) photoOpener.focus({ preventScroll: true });
+    photoOpener = null;
   }
 
   grid.addEventListener("click", (event) => {
@@ -379,6 +384,11 @@
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closePhoto();
+    else if (event.key === "Tab" && photoLightbox.open) {
+      const close = section.querySelector("#vr-lightbox-close");
+      event.preventDefault();
+      close.focus({ preventScroll: true });
+    }
   });
 
   googleLink.href = GOOGLE_REVIEW_URL;

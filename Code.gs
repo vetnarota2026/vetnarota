@@ -4,7 +4,8 @@ const REVIEW_SHEET_NAME_ = "Avaliações";
 const CONFIG_SHEET_NAME_ = "Config";
 const TIME_ZONE_ = "America/Sao_Paulo";
 const MAX_PHOTO_BYTES_ = 8 * 1024 * 1024;
-const RATE_LIMIT_PER_HOUR_ = 20;
+const RATE_LIMIT_PER_HOUR_ = 40;
+const ALERT_THRESHOLD_ = 10;
 const APPROVAL_LINK_TTL_MS_ = 7 * 24 * 60 * 60 * 1000;
 const SPREADSHEET_ID_PROPERTY_ = "VR_SPREADSHEET_ID";
 const REVIEW_HEADERS_ = [
@@ -20,13 +21,15 @@ const REVIEW_HEADERS_ = [
   "Aprovado em",
   "Recusado em",
   "Observação interna",
+  "Consentimento de publicação",
+  "Consentimento de foto",
+  "E-mail do tutor",
 ];
 const CONFIG_KEYS_ = [
   "ADMIN_EMAILS",
   "SITE_URL",
   "NOME_CLINICA",
   "ID_DA_PASTA_FOTOS",
-  "SEGREDO",
   "TURNSTILE_SECRET",
 ];
 const SERVICE_TYPES_ = [
@@ -34,10 +37,10 @@ const SERVICE_TYPES_ = [
   "Consulta pediátrica",
   "Consulta geriátrica",
   "Consulta de endocrinologia",
-  "Microchip",
-  "Vacina",
+  "Vacinação",
+  "Microchipagem",
   "Atestado de viagem",
-  "Aplicação de medicamento",
+  "Curativo e aplicação de medicamento",
   "Coleta de exames",
 ];
 
@@ -53,6 +56,7 @@ function setupReviewsSpreadsheet() {
   spreadsheet.rename("Avaliações Vet na Rota");
 
   const reviewsSheet = getOrCreateSheet_(spreadsheet, REVIEW_SHEET_NAME_);
+  if (reviewsSheet.getLastRow()) migrateAddConsentColumns();
   ensureHeaders_(reviewsSheet, REVIEW_HEADERS_);
   reviewsSheet.setFrozenRows(1);
   reviewsSheet
@@ -93,8 +97,14 @@ function setupReviewsSpreadsheet() {
     .setFontWeight("bold");
   configSheet.getRange("B:B").setNumberFormat("@");
 
-  if (!getConfigValue_("SEGREDO")) {
-    setConfigValue_("SEGREDO", `${Utilities.getUuid()}${Utilities.getUuid()}`);
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty("VR_SEGREDO")) {
+    props.setProperty("VR_SEGREDO", Utilities.getUuid() + Utilities.getUuid());
+  }
+  for (let row = configSheet.getLastRow(); row >= 2; row -= 1) {
+    if (String(configSheet.getRange(row, 1).getValue()).trim() === "SEGREDO") {
+      configSheet.deleteRow(row);
+    }
   }
   if (!getConfigValue_("ID_DA_PASTA_FOTOS")) {
     const folders = DriveApp.getFoldersByName("Avaliações - Fotos");
@@ -105,7 +115,40 @@ function setupReviewsSpreadsheet() {
   }
 
   installDailyPendingTrigger();
+  installStatusSyncTrigger();
   return "Abas, cabeçalhos, pasta de fotos e alerta diário configurados.";
+}
+
+function migrateAddConsentColumns() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getReviewsSheet_();
+    const lastColumn = sheet.getLastColumn();
+    if (lastColumn > REVIEW_HEADERS_.length) {
+      throw new Error("A aba Avaliações contém colunas além das esperadas; revise antes da migração.");
+    }
+    if (sheet.getMaxColumns() < REVIEW_HEADERS_.length) {
+      sheet.insertColumnsAfter(sheet.getMaxColumns(), REVIEW_HEADERS_.length - sheet.getMaxColumns());
+    }
+    const headers = sheet.getRange(1, 1, 1, REVIEW_HEADERS_.length).getValues()[0];
+    headers.forEach((header, index) => {
+      if (String(header) === REVIEW_HEADERS_[index]) return;
+      if (index < 12 || String(header)) {
+        throw new Error(`Cabeçalho inesperado na coluna ${index + 1}; revise antes da migração.`);
+      }
+      if (sheet.getLastRow() > 1 && sheet.getRange(2, index + 1, sheet.getLastRow() - 1, 1)
+        .getValues().some((row) => row[0] !== "")) {
+        throw new Error(`A coluna ${index + 1} contém dados sem cabeçalho; revise antes da migração.`);
+      }
+    });
+    headers.forEach((header, index) => {
+      if (!String(header)) sheet.getRange(1, index + 1).setValue(REVIEW_HEADERS_[index]);
+    });
+    return "Cabeçalhos atualizados.";
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function installDailyPendingTrigger() {
@@ -192,11 +235,11 @@ function submitReview_(request) {
     return jsonOutput_({ ok: true, accepted: true });
   }
 
-  checkSubmitRate_();
-  if (getConfigValue_("TURNSTILE_SECRET") && !verifyTurnstile_(request.turnstileToken)) {
+  if (!verifyTurnstile_(request.turnstileToken)) {
     throw new Error("Não foi possível confirmar a verificação de segurança. Tente novamente.");
   }
   const review = validateSubmission_(request);
+  checkSubmitRate_();
   const id = `${Date.now()}-${Utilities.getUuid().slice(0, 8)}`;
   const submittedAt = formatTimestamp_(new Date());
   let photoUrl = "";
@@ -227,6 +270,9 @@ function submitReview_(request) {
     "",
     "",
     internalNote,
+    `${review.consentVersion} ${submittedAt}`,
+    review.photoConsent,
+    safeCellText_(review.email),
   ];
 
   let rowNumber;
@@ -263,7 +309,10 @@ function submitReview_(request) {
 
 function verifyTurnstile_(token) {
   const secret = getConfigValue_("TURNSTILE_SECRET");
-  if (!secret) return true;
+  if (!secret) {
+    console.error("TURNSTILE_SECRET não está configurado na aba Config.");
+    throw new Error("A verificação de segurança não está configurada. Tente novamente mais tarde.");
+  }
   if (typeof token !== "string" || !token || token.length > 2048) return false;
 
   let response;
@@ -298,6 +347,7 @@ function checkSubmitRate_() {
   // O limite é global porque o Apps Script não expõe o IP.
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
+  let shouldAlert = false;
   try {
     const cache = CacheService.getScriptCache();
     const key = "VR_SUBMIT_" + Utilities.formatDate(new Date(), TIME_ZONE_, "yyyyMMddHH");
@@ -306,14 +356,32 @@ function checkSubmitRate_() {
       throw new Error("Muitas avaliações em sequência. Tente novamente mais tarde.");
     }
     cache.put(key, String(current + 1), 3600);
+    shouldAlert = current + 1 === ALERT_THRESHOLD_;
   } finally {
     lock.releaseLock();
+  }
+  if (shouldAlert) {
+    try {
+      const recipients = String(getConfigValue_("ADMIN_EMAILS") || "")
+        .split(",").map((email) => email.trim()).filter(Boolean);
+      if (!recipients.length) throw new Error("ADMIN_EMAILS não está preenchido.");
+      const email = {
+        to: recipients[0],
+        subject: "[Vet na Rota] Alerta de avaliações",
+        body: `${ALERT_THRESHOLD_} avaliações passaram pela verificação de segurança nesta hora.`,
+      };
+      if (recipients.length > 1) email.bcc = recipients.slice(1).join(",");
+      MailApp.sendEmail(email);
+    } catch (error) {
+      console.error("Falha ao enviar alerta de avaliações:", error);
+    }
   }
 }
 
 function validateSubmission_(request) {
   const rating = Number(request.rating);
   const tutor = typeof request.tutor === "string" ? request.tutor.trim() : "";
+  const email = typeof request.email === "string" ? request.email.trim() : "";
   const patient = typeof request.patient === "string" ? request.patient.trim() : "";
   const serviceType = typeof request.serviceType === "string"
     ? request.serviceType
@@ -323,12 +391,16 @@ function validateSubmission_(request) {
     : "";
   const photo = typeof request.photo === "string" ? request.photo : "";
   const consent = request.consent === true || String(request.consent) === "true";
+  const consentVersion = String(request.consentVersion || "");
   const photoConsent = request.photoConsent === true || String(request.photoConsent) === "true";
 
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     throw new Error("Selecione uma nota válida de 1 a 5.");
   }
   if (!tutor) throw new Error("Informe o nome do tutor.");
+  if (email && (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    throw new Error("Informe um e-mail válido.");
+  }
   if (!patient) throw new Error("Informe o nome do paciente.");
   if (!SERVICE_TYPES_.includes(serviceType)) {
     throw new Error("Selecione um tipo de atendimento válido.");
@@ -337,14 +409,20 @@ function validateSubmission_(request) {
     throw new Error("O comentário deve ter no máximo 150 caracteres.");
   }
   if (!consent) throw new Error("Confirme a autorização para publicar.");
+  if (consentVersion !== "v1-2026-12") {
+    throw new Error("Atualize a página para confirmar a versão atual da autorização.");
+  }
 
   return {
     rating: rating,
     tutor: tutor,
+    email: email,
     patient: patient,
     serviceType: serviceType,
     comment: comment,
+    consentVersion: consentVersion,
     photo: photoConsent ? photo : "",
+    photoConsent: photoConsent,
     photoDiscarded: Boolean(photo && !photoConsent),
   };
 }
@@ -485,9 +563,8 @@ function createDecisionUrl_(baseUrl, action, id) {
 }
 
 function signApprovalAction_(id, action, expiresAt) {
-  // SEGREDO fica apenas na aba Config; nunca o copie para o site.
-  const secret = getConfigValue_("SEGREDO");
-  if (!secret) throw new Error("SEGREDO não está configurado na aba Config.");
+  const secret = PropertiesService.getScriptProperties().getProperty("VR_SEGREDO");
+  if (!secret) throw new Error("VR_SEGREDO não está configurado nas propriedades do script.");
 
   const payload = `${action}:${id}:${expiresAt}`;
   const digest = Utilities.computeHmacSha256Signature(
@@ -621,8 +698,7 @@ function syncPhotoSharingWithStatus() {
   try {
     const sheet = getReviewsSheet_();
     const lastRow = sheet.getLastRow();
-    if (lastRow < 2) return;
-    const rows = sheet.getRange(2, 1, lastRow - 1, 9).getValues();
+    const rows = lastRow < 2 ? [] : sheet.getRange(2, 1, lastRow - 1, 9).getValues();
     let failed = false;
     rows.forEach((row) => {
       const url = String(row[8] || "");
@@ -643,10 +719,39 @@ function syncPhotoSharingWithStatus() {
         console.error("Falha ao sincronizar foto:", error);
       }
     });
+    privatizeOrphanReviewPhotos_(rows);
     if (failed) throw new Error("Não foi possível sincronizar todas as fotos. Confira os registros.");
   } finally {
     lock.releaseLock();
   }
+}
+
+function privatizeOrphanReviewPhotos_(rows) {
+  const photoIds = new Set(rows.map((row) => {
+    const url = String(row[8] || "");
+    if (!url) return "";
+    const match = url.match(/[?&]id=([^&]+)/);
+    if (!match) throw new Error("URL de foto inválida; a verificação de fotos sem registro foi interrompida.");
+    return decodeURIComponent(match[1]);
+  }));
+  const folderId = getConfigValue_("ID_DA_PASTA_FOTOS");
+  if (!folderId) throw new Error("Configure ID_DA_PASTA_FOTOS na aba Config.");
+  const files = DriveApp.getFolderById(folderId).getFiles();
+  let failed = false;
+  while (files.hasNext()) {
+    const file = files.next();
+    if (!/^\d{13}-[0-9a-f]{8}-.+\.(?:jpg|png|webp)$/i.test(file.getName()) ||
+        photoIds.has(file.getId()) || file.isTrashed()) continue;
+    try {
+      if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+        file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.VIEW);
+      }
+    } catch (error) {
+      failed = true;
+      console.error("Falha ao restringir foto sem registro:", error);
+    }
+  }
+  if (failed) throw new Error("Não foi possível restringir todas as fotos sem registro.");
 }
 
 function installStatusSyncTrigger() {
@@ -657,6 +762,10 @@ function installStatusSyncTrigger() {
     .forSpreadsheet(getSpreadsheet_())
     .onChange()
     .create();
+  ScriptApp.newTrigger("syncPhotoSharingWithStatus")
+    .forSpreadsheet(getSpreadsheet_())
+    .onEdit()
+    .create();
 }
 
 function purgeExpiredPendingReviews() {
@@ -665,13 +774,25 @@ function purgeExpiredPendingReviews() {
   try {
     const sheet = getReviewsSheet_();
     const lastRow = sheet.getLastRow();
-    if (lastRow < 2) return;
+    if (lastRow < 2) {
+      privatizeOrphanReviewPhotos_([]);
+      return;
+    }
     const limit = Date.now() - 365 * 24 * 60 * 60 * 1000;
     const rows = sheet.getRange(2, 1, lastRow - 1, 9).getValues();
     let failed = false;
     for (let index = rows.length - 1; index >= 0; index -= 1) {
       const row = rows[index];
       if (String(row[2]) === "Aprovado") continue;
+      if ((String(row[2]) === "Excluído" || String(row[2]) === "Recusado") && row[8]) {
+        try {
+          setPhotoSharing_(String(row[8]), false);
+        } catch (error) {
+          failed = true;
+          console.error("Falha ao restringir foto de avaliação recusada ou excluída:", error);
+          continue;
+        }
+      }
       const age = new Date(row[1]).getTime();
       if (Number.isNaN(age)) {
         console.error("Data inválida ao verificar avaliação para expurgo:", row[0]);
@@ -694,6 +815,7 @@ function purgeExpiredPendingReviews() {
       }
       sheet.deleteRow(index + 2);
     }
+    privatizeOrphanReviewPhotos_(rows);
     if (failed) throw new Error("Não foi possível expurgar todas as avaliações. Confira os registros.");
   } finally {
     lock.releaseLock();

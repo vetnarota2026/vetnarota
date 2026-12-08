@@ -159,16 +159,25 @@ window.addEventListener("scroll", updateHeaderShadow, { passive: true });
 updateHeaderShadow();
 
 function setMenuOpen(open) {
+  const wasOpen = !mobileMenu.hidden;
   mobileMenu.hidden = !open;
   menuBackdrop.hidden = !(open && mobileMenuMedia.matches);
   document.body.classList.toggle("vn-home-menu-open", open && mobileMenuMedia.matches);
   burger.setAttribute("aria-expanded", String(open));
-  if (open && mobileMenuMedia.matches) menuClose.focus();
+  if (open && mobileMenuMedia.matches) {
+    mobileMenu.setAttribute("role", "dialog");
+    mobileMenu.setAttribute("aria-modal", "true");
+    mobileMenu.setAttribute("aria-label", "Menu de navegação");
+    menuClose.focus({ preventScroll: true });
+  } else {
+    mobileMenu.removeAttribute("role");
+    mobileMenu.removeAttribute("aria-modal");
+    if (wasOpen && !open) burger.focus({ preventScroll: true });
+  }
 }
 burger.addEventListener("click", () => setMenuOpen(mobileMenu.hidden));
 menuClose.addEventListener("click", () => {
   setMenuOpen(false);
-  burger.focus();
 });
 mobileMenu
   .querySelectorAll("a")
@@ -181,7 +190,17 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !mobileMenu.hidden) {
     setMenuOpen(false);
-    burger.focus();
+  } else if (e.key === "Tab" && !mobileMenu.hidden && mobileMenuMedia.matches) {
+    const items = [...mobileMenu.querySelectorAll("button, a[href]")];
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !mobileMenu.contains(document.activeElement))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !mobileMenu.contains(document.activeElement))) {
+      e.preventDefault();
+      first.focus();
+    }
   }
 });
 window.addEventListener("scroll", () => {
@@ -231,21 +250,11 @@ let selectedTime = null; // texto "HH:MM" do horário escolhido
 /* 5.1 Máscaras e busca de CEP ------------------------------------------------ */
 const onlyDigits = (value) => value.replace(/\D/g, "");
 
-const maskCpf = (value) =>
-  onlyDigits(value)
-    .slice(0, 11)
-    .replace(/(\d{3})(\d)/, "$1.$2")
-    .replace(/(\d{3})(\d)/, "$1.$2")
-    .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-
 const maskCep = (value) =>
   onlyDigits(value)
     .slice(0, 8)
     .replace(/(\d{5})(\d)/, "$1-$2");
 
-$("f-cpf").addEventListener("input", (e) => {
-  e.target.value = maskCpf(e.target.value);
-});
 $("f-cep").addEventListener("input", (e) => {
   e.target.value = maskCep(e.target.value);
 });
@@ -300,12 +309,14 @@ const petFieldsHtml = (i) => `
         <select id="pet${i}-tipo-atendimento" required>
           <option value="">Selecione</option>
           <option>Consulta geral</option>
-          <option>Consulta endócrina</option>
           <option>Consulta pediátrica</option>
           <option>Consulta geriátrica</option>
-          <option>Vacina</option>
-          <option>Microchip</option>
+          <option>Consulta de endocrinologia</option>
+          <option>Vacinação</option>
+          <option>Microchipagem</option>
           <option>Atestado de viagem</option>
+          <option>Curativo e aplicação de medicamento</option>
+          <option>Coleta de exames</option>
         </select></div>
       <div class="vn-field full"><label for="pet${i}-obs">Motivo da consulta</label>
         <textarea id="pet${i}-obs" rows="2" placeholder="Ex.: Check-up de rotina, vômito, vacinação pendente..."></textarea></div>
@@ -314,7 +325,8 @@ const petFieldsHtml = (i) => `
 
 // Redesenha os blocos conforme a quantidade escolhida, preservando o que já foi digitado.
 function renderPets() {
-  const count = parseInt(petCountSelect.value, 10);
+  const count = Math.max(1, parseInt(petCountSelect.value, 10) || 1);
+  if (!petCountSelect.value) petCountSelect.value = "1";
   const previous = [
     ...petBlocks.querySelectorAll("input, select, textarea"),
   ].map((f) => [f.id, f.value]);
@@ -330,7 +342,7 @@ petCountSelect.addEventListener("change", renderPets);
 
 // Lê os dados de todos os pets do formulário.
 function getPets() {
-  const count = parseInt(petCountSelect.value, 10);
+  const count = Math.max(1, parseInt(petCountSelect.value, 10) || 1);
   return Array.from({ length: count }, (_, i) => ({
     nome: $(`pet${i}-nome`).value.trim(),
     especie: $(`pet${i}-especie`).value,
@@ -429,9 +441,21 @@ function renderTimes() {
   if (closedKind) return;
 
   const isSaturday = selectedDate.getDay() === 6;
-  const slots = isSaturday
+  const agora = new Date();
+  const currentDay = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+  const slots = (isSaturday
     ? TIME_SLOTS.filter((t) => parseInt(t, 10) < SATURDAY_LIMIT_HOUR)
-    : TIME_SLOTS;
+    : TIME_SLOTS).filter((time) => {
+    if (!isSameDay(selectedDate, currentDay)) return true;
+    const [hour, minute] = time.split(":").map(Number);
+    return new Date(currentDay.getFullYear(), currentDay.getMonth(), currentDay.getDate(), hour, minute) > agora;
+  });
+
+  if (!slots.length && isSameDay(selectedDate, currentDay)) {
+    const notice = document.createElement("p");
+    notice.textContent = "Não há mais horários disponíveis hoje. Escolha outro dia ou combine pelo WhatsApp.";
+    box.appendChild(notice);
+  }
 
   slots.forEach((time) => {
     const button = document.createElement("button");
@@ -451,7 +475,14 @@ function renderTimes() {
   other.type = "button";
   other.className = "vn-time";
   other.textContent = "Outro horário";
-  other.addEventListener("click", () => afterHours.classList.add("show"));
+  other.addEventListener("click", () => {
+    selectedTime = null;
+    box.querySelectorAll(".vn-time").forEach((button) => {
+      button.classList.remove("sel");
+      button.setAttribute("aria-pressed", "false");
+    });
+    afterHours.classList.add("show");
+  });
   box.appendChild(other);
 }
 
@@ -474,22 +505,8 @@ $("calNext").addEventListener("click", () => {
 
 /* 5.4 Validação -------------------------------------------------------------- */
 
-// Confere o dígito verificador do CPF (rejeita números inventados como 111.111.111-11).
-function isValidCpf(value) {
-  const cpf = onlyDigits(value);
-  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
-  const checkDigit = (length) => {
-    let sum = 0;
-    for (let i = 0; i < length; i++) sum += Number(cpf[i]) * (length + 1 - i);
-    const rest = (sum * 10) % 11;
-    return rest === 10 ? 0 : rest;
-  };
-  return checkDigit(9) === Number(cpf[9]) && checkDigit(10) === Number(cpf[10]);
-}
-
 // Regras extras por campo, além de "obrigatório". Retorna true se o valor é válido.
 const FIELD_RULES = {
-  "f-cpf": isValidCpf,
   "f-whats": (v) => [10, 11].includes(onlyDigits(v).length), // DDD + 8 ou 9 dígitos
   "f-cep": (v) => onlyDigits(v).length === 8,
   "f-email": (v) => v.trim() === "" || /^\S+@\S+\.\S+$/.test(v.trim()), // opcional, mas se vier precisa ser e-mail
@@ -531,6 +548,15 @@ function validateStep(n) {
     }
     if (!selectedDate) {
       showToast("Escolha um dia no calendário.", "error");
+      return false;
+    }
+    const now = new Date();
+    const currentDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (selectedDate < currentDay ||
+        (selectedTime && new Date(`${toIsoDate(selectedDate)}T${selectedTime}:00`) <= now)) {
+      selectedTime = null;
+      renderTimes();
+      showToast("Escolha um dia e horário que ainda não tenham passado.", "error");
       return false;
     }
     // Se escolheu "Outro horário", o horário é combinado depois pelo WhatsApp.
@@ -631,7 +657,7 @@ function setStep(n) {
   });
   $("progressFill").style.width = `${(n / TOTAL_STEPS) * 100}%`;
   btnBack.classList.toggle("vn-invisible", n === 1);
-  btnNext.textContent =
+  $("btnNextLabel").textContent =
     n === TOTAL_STEPS ? "Abrir WhatsApp com meus dados" : "Continuar";
   if (n === TOTAL_STEPS) renderSummary();
 }
@@ -678,12 +704,15 @@ form.addEventListener("submit", (e) => {
 
   // Etapa 4: precisa da autorização de contato.
   if (!validateStep(TOTAL_STEPS)) return;
+  if (!validateStep(3)) {
+    goToStep(3);
+    return;
+  }
 
   const lines = [
     "Olá! Gostaria de agendar um atendimento domiciliar pela Vet na Rota.",
     "",
     `Tutor: ${valueOf("f-nome")}`,
-    `CPF: ${valueOf("f-cpf")}`,
     `WhatsApp: ${valueOf("f-whats")}`,
     `E-mail: ${valueOf("f-email")}`,
     `Endereço: ${valueOf("f-logradouro")}, ${valueOf("f-numero")}${$("f-comp").value.trim() ? " " + $("f-comp").value.trim() : ""} — ${valueOf("f-bairro")}, ${valueOf("f-cidade")}, CEP ${valueOf("f-cep")}`,

@@ -140,7 +140,7 @@
             </div>
             <div class="vn-badges">
               <span class="vn-pill wine"
-                ><span class="dot"></span>Atendimento em dupla</span
+                ><span class="dot"></span>Duas veterinárias</span
               >
               <span class="vn-pill"
                 ><span class="dot"></span>CRMV-PA ativo</span
@@ -555,7 +555,7 @@
                   />
                 </svg>
               </div>
-              <h3>Consulta endócrina</h3>
+              <h3>Consulta de endocrinologia</h3>
               <p>
                 Diagnóstico e manejo de doenças hormonais, como diabetes e
                 hipotireoidismo.
@@ -624,6 +624,15 @@
               <h3>Curativo e aplicação de medicamento</h3>
               <p>Curativos e medicações aplicados em casa, com segurança.</p>
             </div>
+            <div class="vn-card vn-service vn-reveal">
+              <div class="vn-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3" />
+                </svg>
+              </div>
+              <h3>Coleta de exames</h3>
+              <p>Coleta de amostras para exames laboratoriais.</p>
+            </div>
           </div>
           <p class="vn-servicos-whatsapp vn-reveal">
             Para mais informações, entre em contato pelo
@@ -691,7 +700,7 @@
               </button>
               <div>
                 <h3>Bella <span class="age">10 anos</span></h3>
-                <p>Consulta dermatológica</p>
+                <p>Consulta geral — queixa dermatológica</p>
               </div>
             </div>
             <div class="vn-card vn-patient vn-reveal">
@@ -705,7 +714,7 @@
               </button>
               <div>
                 <h3>Harry Potter <span class="age">11 anos</span></h3>
-                <p>Consulta dermatológica</p>
+                <p>Consulta geral — queixa dermatológica</p>
               </div>
             </div>
             <div class="vn-card vn-patient vn-reveal">
@@ -761,7 +770,7 @@
               </button>
               <div>
                 <h3>Polly <span class="age">6 anos</span></h3>
-                <p>Consulta pré-cirúrgica</p>
+                <p>Consulta geral — avaliação pré-cirúrgica</p>
               </div>
             </div>
             <div class="vn-card vn-patient vn-reveal">
@@ -1179,7 +1188,7 @@
                 complexidade. A Vet na Rota não realiza em casa cirurgias
                 (exceto sutura superficial, coleta de material biológico e
                 drenagem de abscesso), transfusão de sangue, aplicação de
-                quimioterápicos injetáveis nem coletas complexas. Anestesia
+                quimioterápicos injetáveis, cateterismos profundos nem coletas complexas. Anestesia
                 geral é utilizada em domicílio apenas na eutanásia, hipótese
                 expressamente prevista na Resolução CFMV nº 1.690/2026. Quando
                 o caso exige estrutura de clínica ou hospital, você é informada
@@ -1252,21 +1261,21 @@
               role="list"
               aria-label="Etapas do agendamento"
             >
-              <div class="vn-step active" role="listitem" data-step="1">
+              <div class="vn-step active" role="listitem" data-step="1" aria-label="Seus dados">
                 <div class="n">1</div>
-                Seus dados
+                <span class="label">Seus dados</span>
               </div>
-              <div class="vn-step" role="listitem" data-step="2">
+              <div class="vn-step" role="listitem" data-step="2" aria-label="Dados do pet">
                 <div class="n">2</div>
-                Dados do pet
+                <span class="label">Dados do pet</span>
               </div>
-              <div class="vn-step" role="listitem" data-step="3">
+              <div class="vn-step" role="listitem" data-step="3" aria-label="Data e horário">
                 <div class="n">3</div>
-                Data e horário
+                <span class="label">Data e horário</span>
               </div>
-              <div class="vn-step" role="listitem" data-step="4">
+              <div class="vn-step" role="listitem" data-step="4" aria-label="Confirmação">
                 <div class="n">4</div>
-                Confirmação
+                <span class="label">Confirmação</span>
               </div>
             </div>
             <div class="vn-progress"><div id="progressFill"></div></div>
@@ -1291,19 +1300,6 @@
                     placeholder="Ex.: Maria Oliveira Souza"
                   />
                   <span class="help">Como consta no seu documento.</span>
-                </div>
-                <div class="vn-field">
-                  <label for="f-cpf">CPF <span class="req">*</span></label>
-                  <input
-                    id="f-cpf"
-                    name="cpf"
-                    type="text"
-                    inputmode="numeric"
-                    required
-                    placeholder="000.000.000-00"
-                    maxlength="14"
-                  />
-                  <span class="help">Necessário para emitir receita, quando houver.</span>
                 </div>
                 <div class="vn-field">
                   <label for="f-whats"
@@ -1419,7 +1415,7 @@
                   <label for="f-qtd"
                     >Quantidade de pets <span class="req">*</span></label
                   >
-                  <select id="f-qtd" name="qtdPets">
+                  <select id="f-qtd" name="qtdPets" min="1" required>
                     <option value="1" selected>1 pet</option>
                     <option value="2">2 pets</option>
                     <option value="3">3 pets</option>
@@ -1531,7 +1527,7 @@
               </div>
               <!-- Aviso de privacidade (LGPD): informa quais dados são coletados, para quê e onde ler mais. -->
               <p class="vn-privacy">
-                Os dados informados (nome, CPF, telefone, endereço e dados do
+                Os dados informados (nome, telefone, endereço e dados do
                 pet) são usados para agendar e realizar o atendimento e, quando
                 necessário, emitir receitas. A mensagem é montada no seu
                 navegador e enviada por WhatsApp à equipe da Vet na Rota. Os
@@ -1539,13 +1535,13 @@
                 compartilhados apenas com laboratórios ou clínicas parceiras,
                 quando o caso exigir exame ou encaminhamento. Saiba mais na
                 <a href="politica-de-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.
+                O CPF será solicitado no atendimento, apenas quando houver emissão de receita.
               </p>
               <label class="vn-check"
-                ><input type="checkbox" id="f-auth" required /> Autorizo o
-                contato pelo WhatsApp para confirmação do agendamento.</label
+                ><input type="checkbox" id="f-auth" required /> Confirmo que os dados estão corretos e autorizo o contato pelo WhatsApp para confirmar o agendamento.</label
               >
               <p class="vn-check-error" id="authError">
-                Marque esta opção para enviar o agendamento.
+                Confirme os dados e autorize o contato pelo WhatsApp.
               </p>
             </div>
 
@@ -1570,7 +1566,7 @@
                   class="vn-btn vn-btn-primary"
                   id="btnNext"
                 >
-                  Continuar
+                  <span id="btnNextLabel">Continuar</span>
                 </button>
               </div>
             </div>
@@ -1833,6 +1829,10 @@
         document.addEventListener("keydown", function (e) {
           if (!overlay.classList.contains("ativo")) return;
           if (e.key === "Escape") fechar();
+          else if (e.key === "Tab") {
+            e.preventDefault();
+            overlay.querySelector(".lightbox-fechar").focus({ preventScroll: true });
+          }
         });
       })();
     </script>
