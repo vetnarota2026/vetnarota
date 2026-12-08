@@ -440,4 +440,36 @@
       submitButton.removeAttribute("aria-busy");
     }
   });
+    // ===== Plano B do Turnstile (item G1 do relatório) =====
+  // Troque pelo e-mail real de contato da clínica.
+  const EMAIL_CONTATO = "COLOQUE-O-EMAIL-AQUI@exemplo.com";
+
+  const avisoTurnstile = document.createElement("p");
+  avisoTurnstile.setAttribute("role", "alert");
+  avisoTurnstile.hidden = true;
+  avisoTurnstile.style.cssText =
+    "margin:12px 0;padding:12px 14px;border-radius:10px;background:#FDF3E7;color:#7A4A16;font-size:0.95rem;line-height:1.5;";
+  avisoTurnstile.textContent =
+    "A verificação de segurança não carregou. Isso costuma acontecer com " +
+    "bloqueadores de anúncios, redes corporativas ou conexão instável. " +
+    "Recarregue a página ou envie sua avaliação para " + EMAIL_CONTATO + ".";
+  (submitButton.parentNode || form).insertBefore(avisoTurnstile, submitButton);
+
+  function turnstilePronto() {
+    return Boolean(form.querySelector('[name="cf-turnstile-response"]'));
+  }
+
+  let verificacoesTurnstile = 0;
+  const relogioTurnstile = setInterval(() => {
+    verificacoesTurnstile += 1;
+    if (turnstilePronto()) {
+      clearInterval(relogioTurnstile);
+      avisoTurnstile.hidden = true;
+      return;
+    }
+    if (verificacoesTurnstile >= 10) {
+      clearInterval(relogioTurnstile);
+      avisoTurnstile.hidden = false;
+    }
+  }, 1500);
 })();
