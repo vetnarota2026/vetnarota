@@ -6,8 +6,6 @@ const TIME_ZONE_ = "America/Sao_Paulo";
 const MAX_PHOTO_BYTES_ = 8 * 1024 * 1024;
 const RATE_LIMIT_PER_HOUR_ = 20;
 const APPROVAL_LINK_TTL_MS_ = 7 * 24 * 60 * 60 * 1000;
-const ADMIN_LOCKOUT_MS_ = 5 * 60 * 1000;
-const ADMIN_ATTEMPT_PROPERTY_ = "VR_ADMIN_ATTEMPTS";
 const SPREADSHEET_ID_PROPERTY_ = "VR_SPREADSHEET_ID";
 const REVIEW_HEADERS_ = [
   "ID",
@@ -29,7 +27,6 @@ const CONFIG_KEYS_ = [
   "NOME_CLINICA",
   "ID_DA_PASTA_FOTOS",
   "SEGREDO",
-  "PIN_ADMIN",
   "TURNSTILE_SECRET",
 ];
 const SERVICE_TYPES_ = [
@@ -753,48 +750,6 @@ function alertOlderPendingReviews() {
     });
   } finally {
     purgeExpiredPendingReviews();
-  }
-}
-
-function checkAdminPin_(providedPin) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(5000);
-  try {
-    const properties = PropertiesService.getScriptProperties();
-    const now = Date.now();
-    let attempts = {};
-    try {
-      attempts = JSON.parse(properties.getProperty(ADMIN_ATTEMPT_PROPERTY_) || "{}");
-    } catch (error) {
-      attempts = {};
-    }
-
-    if (Number(attempts.blockedUntil || 0) > now) {
-      throw new Error("Muitas tentativas. Tente novamente em alguns minutos.");
-    }
-
-    const expectedPin = getConfigValue_("PIN_ADMIN");
-    if (!expectedPin) throw new Error("PIN_ADMIN não está configurado na aba Config.");
-
-    if (String(providedPin || "") !== expectedPin) {
-      const count = Number(attempts.count || 0) + 1;
-      if (count >= 3) {
-        properties.setProperty(
-          ADMIN_ATTEMPT_PROPERTY_,
-          JSON.stringify({ count: 0, blockedUntil: now + ADMIN_LOCKOUT_MS_ }),
-        );
-        throw new Error("Três tentativas incorretas. Acesso bloqueado por 5 minutos.");
-      }
-      properties.setProperty(
-        ADMIN_ATTEMPT_PROPERTY_,
-        JSON.stringify({ count: count, blockedUntil: 0 }),
-      );
-      throw new Error("PIN incorreto.");
-    }
-
-    properties.deleteProperty(ADMIN_ATTEMPT_PROPERTY_);
-  } finally {
-    lock.releaseLock();
   }
 }
 
