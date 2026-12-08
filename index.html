@@ -1905,5 +1905,31 @@
         observador.observe(alvo);
       })();
     </script>
+    <script>
+  (function () {
+    var secao = document.getElementById("avaliacoes");
+    if (!secao) return;
+
+    function ajustar() {
+      if (secao.textContent.toLowerCase().indexOf("seja o primeiro") === -1) return;
+      var blocos = secao.querySelectorAll(".vr-rating-summary");
+      for (var i = 0; i < blocos.length; i++) {
+        var bloco = blocos[i];
+        if (bloco.classList.contains("vr-google-summary")) continue;
+        var estrelas = bloco.querySelector(".vr-average-stars");
+        if (estrelas && estrelas.style.display !== "none") {
+          estrelas.style.display = "none";
+        }
+      }
+    }
+
+    ajustar();
+    if ("MutationObserver" in window) {
+      new MutationObserver(ajustar).observe(secao, {
+        childList: true, subtree: true, characterData: true
+      });
+    }
+  })();
+</script>
   </body>
 </html>
