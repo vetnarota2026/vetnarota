@@ -443,7 +443,7 @@
   });
     // ===== Plano B do Turnstile (item G1 do relatório) =====
   // Troque pelo e-mail real de contato da clínica.
-  const EMAIL_CONTATO = "COLOQUE-O-EMAIL-AQUI@exemplo.com";
+  const EMAIL_CONTATO = "vetnarota2026@gmail.com";
 
   const avisoTurnstile = document.createElement("p");
   avisoTurnstile.setAttribute("role", "alert");
