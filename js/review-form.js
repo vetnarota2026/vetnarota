@@ -357,12 +357,48 @@
     .getElementById("remove-photo")
     .addEventListener("click", clearPhoto);
 
+    // ===== Plano B do Turnstile (item G1 do relatório) =====
+  const EMAIL_CONTATO = "vetnarota2026@gmail.com";
+
+  function turnstilePronto() {
+    return Boolean(form.querySelector('[name="cf-turnstile-response"]'));
+  }
+
+  const avisoTurnstile = document.createElement("p");
+  avisoTurnstile.setAttribute("role", "alert");
+  avisoTurnstile.hidden = true;
+  avisoTurnstile.style.cssText =
+    "margin:12px 0;padding:12px 14px;border-radius:10px;background:#FDF3E7;color:#7A4A16;font-size:0.95rem;line-height:1.5;";
+  avisoTurnstile.textContent =
+    "A verificação de segurança não carregou. Isso costuma acontecer com " +
+    "bloqueadores de anúncios, redes corporativas ou conexão instável. " +
+    "Recarregue a página ou envie sua avaliação para " + EMAIL_CONTATO + ".";
+  (submitButton.parentNode || form).insertBefore(avisoTurnstile, submitButton);
+
+  let verificacoesTurnstile = 0;
+  const relogioTurnstile = setInterval(() => {
+    verificacoesTurnstile += 1;
+    if (turnstilePronto()) {
+      clearInterval(relogioTurnstile);
+      avisoTurnstile.hidden = true;
+      return;
+    }
+    if (verificacoesTurnstile >= 10) {
+      clearInterval(relogioTurnstile);
+      avisoTurnstile.hidden = false;
+    }
+  }, 1500);
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     formError.hidden = true;
     formError.textContent = "";
     if (isSubmitting || !validateForm()) return;
-       if (!turnstileToken) {
+
+    const turnstileInput = form.querySelector('[name="cf-turnstile-response"]');
+    const turnstileToken = turnstileInput ? turnstileInput.value : "";
+
+    if (!turnstileToken) {
       formError.textContent = turnstilePronto()
         ? "Confirme a verificação de segurança antes de enviar."
         : "A verificação de segurança não carregou. Recarregue a página ou envie sua avaliação para " + EMAIL_CONTATO + ".";
@@ -370,12 +406,10 @@
       return;
     }
 
-
     isSubmitting = true;
     submitButton.disabled = true;
     submitButton.classList.add("is-loading");
     submitButton.setAttribute("aria-busy", "true");
-
     try {
       const selectedPhoto = photoInput.files[0];
       let photo = currentPhoto;
@@ -393,7 +427,6 @@
           return;
         }
       }
-
       if (selectedPhoto !== photoInput.files[0]) {
         setFieldError(
           photoInput,
@@ -403,7 +436,6 @@
         return;
       }
       if (!validatePhotoConsent()) return;
-
       const result = await api.submitReview({
         rating: getSelectedRating(),
         tutor: tutorInput.value.trim(),
@@ -421,7 +453,6 @@
       if (!result || result.ok !== true) {
         throw new Error("Não foi possível registrar sua avaliação.");
       }
-
       form.hidden = true;
       successMessage.hidden = false;
       successMessage.classList.add("is-visible");
@@ -441,36 +472,4 @@
       submitButton.removeAttribute("aria-busy");
     }
   });
-    // ===== Plano B do Turnstile (item G1 do relatório) =====
-  // Troque pelo e-mail real de contato da clínica.
-  const EMAIL_CONTATO = "vetnarota2026@gmail.com";
-
-  const avisoTurnstile = document.createElement("p");
-  avisoTurnstile.setAttribute("role", "alert");
-  avisoTurnstile.hidden = true;
-  avisoTurnstile.style.cssText =
-    "margin:12px 0;padding:12px 14px;border-radius:10px;background:#FDF3E7;color:#7A4A16;font-size:0.95rem;line-height:1.5;";
-  avisoTurnstile.textContent =
-    "A verificação de segurança não carregou. Isso costuma acontecer com " +
-    "bloqueadores de anúncios, redes corporativas ou conexão instável. " +
-    "Recarregue a página ou envie sua avaliação para " + EMAIL_CONTATO + ".";
-  (submitButton.parentNode || form).insertBefore(avisoTurnstile, submitButton);
-
-  function turnstilePronto() {
-    return Boolean(form.querySelector('[name="cf-turnstile-response"]'));
-  }
-
-  let verificacoesTurnstile = 0;
-  const relogioTurnstile = setInterval(() => {
-    verificacoesTurnstile += 1;
-    if (turnstilePronto()) {
-      clearInterval(relogioTurnstile);
-      avisoTurnstile.hidden = true;
-      return;
-    }
-    if (verificacoesTurnstile >= 10) {
-      clearInterval(relogioTurnstile);
-      avisoTurnstile.hidden = false;
-    }
-  }, 1500);
 })();
