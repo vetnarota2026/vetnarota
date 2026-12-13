@@ -345,18 +345,7 @@ const TEMPERAMENTOS = new Map([
   ]],
 ]);
 
-function atualizarOutroTemperamento(field, clearValue = false) {
-  const input = $(field.id.replace(/-temperamento$/, "-outro-temperamento"));
-  const wrapper = input.closest(".vn-field");
-  const show = field.value === "Outro";
-  wrapper.hidden = !show;
-  input.disabled = !show;
-  input.required = show;
-  if (clearValue) input.value = "";
-  if (!show) wrapper.classList.remove("err");
-}
-
-function atualizarTemperamento(species, previousValue = "", clearCustom = false) {
+function atualizarTemperamento(species, previousValue = "") {
   const field = $(species.id.replace(/-especie$/, "-temperamento"));
   const options = TEMPERAMENTOS.get(species.value);
   field.innerHTML = "";
@@ -366,7 +355,6 @@ function atualizarTemperamento(species, previousValue = "", clearCustom = false)
     options.forEach((option) => field.appendChild(new Option(option, option)));
     if (options.includes(previousValue)) field.value = previousValue;
   }
-  atualizarOutroTemperamento(field, clearCustom);
 }
 
 // Redesenha os blocos conforme a quantidade escolhida, preservando o que já foi digitado.
