@@ -38,20 +38,26 @@ const TIME_SLOTS = [
 const SATURDAY_LIMIT_HOUR = 13;
 
 // Feriados (AAAA-MM-DD) tratados como fora do horário comercial.
-// Para incluir feriados municipais de Belém e Ananindeua, acrescente as datas nesta lista.
+// As datas nesta lista são específicas de cada ano.
 const FERIADOS_FIXOS = [
-  "2026-01-01", "2026-04-21", "2026-05-01", "2026-08-15", "2026-09-07",
+  "2026-01-01", "2026-01-03", "2026-04-21", "2026-05-01", "2026-08-15", "2026-09-07",
   "2026-10-12", "2026-11-02", "2026-11-15", "2026-11-20", "2026-12-25",
-  "2027-01-01", "2027-04-21", "2027-05-01", "2027-08-15", "2027-09-07",
+  "2027-01-01", "2027-01-03", "2027-04-21", "2027-05-01", "2027-08-15", "2027-09-07",
   "2027-10-12", "2027-11-02", "2027-11-15", "2027-11-20", "2027-12-25",
-  "2028-01-01", "2028-04-21", "2028-05-01", "2028-08-15", "2028-09-07",
+  "2028-01-01", "2028-01-03", "2028-04-21", "2028-05-01", "2028-08-15", "2028-09-07",
   "2028-10-12", "2028-11-02", "2028-11-15", "2028-11-20", "2028-12-25",
 ];
 
 const toIsoDate = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
-// Feriados móveis a partir da Páscoa (algoritmo de Meeus/Jones/Butcher).
+function cirioDeNazare(year) {
+  const primeiroDeOutubro = new Date(year, 9, 1);
+  const primeiroDomingo = 1 + ((7 - primeiroDeOutubro.getDay()) % 7);
+  return toIsoDate(new Date(year, 9, primeiroDomingo + 7));
+}
+
+// Feriados móveis, incluindo os calculados a partir da Páscoa (Meeus/Jones/Butcher).
 function feriadosMoveis(year) {
   const a = year % 19;
   const b = Math.floor(year / 100);
@@ -67,9 +73,12 @@ function feriadosMoveis(year) {
   const m = Math.floor((a + 11 * h + 22 * l) / 451);
   const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
   const day = ((h + l - 7 * m + 114) % 31) + 1;
-  return [-48, -47, -2, 60].map((offset) =>
-    toIsoDate(new Date(year, month, day + offset)),
-  );
+  return [
+    ...[-48, -47, -2, 60].map((offset) =>
+      toIsoDate(new Date(year, month, day + offset)),
+    ),
+    cirioDeNazare(year),
+  ];
 }
 
 const FERIADOS = new Set([
@@ -78,7 +87,10 @@ const FERIADOS = new Set([
   ...feriadosMoveis(2027),
   ...feriadosMoveis(2028),
 ]);
-const isFeriado = (date) => FERIADOS.has(toIsoDate(date));
+const isFeriado = (date) =>
+  FERIADOS.has(toIsoDate(date)) ||
+  (date.getMonth() === 0 && date.getDate() === 3) ||
+  (date.getMonth() === 9 && toIsoDate(date) === cirioDeNazare(date.getFullYear()));
 
 const MONTH_NAMES = [
   "janeiro",
