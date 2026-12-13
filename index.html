@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vet na Rota — Veterinária a Domicílio em Belém e Ananindeua</title>
+    <title>Vet na Rota — Veterinária a Domicílio em Belém e Ananindeua</title> 
 
     <!-- SEO: texto que aparece no resultado do Google. Mantenha até ~155 caracteres. -->
     <meta
@@ -20,12 +20,20 @@
       property="og:description"
       content="Consultas, vacinas e exames em casa, em Belém e Ananindeua."
     />
-    <!-- Quando tiver o domínio, descomente e ajuste (a URL da imagem precisa ser completa, com https://):
-<link rel="canonical" href="https://SEU-DOMINIO.com.br/">
-<meta property="og:url" content="https://SEU-DOMINIO.com.br/">
-<meta property="og:image" content="https://SEU-DOMINIO.com.br/img/og-image.png">
--->
-
+    <meta property="og:site_name" content="Vet na Rota" />
+<meta property="og:url" content="https://vetnarota.com.br/" />
+<meta property="og:image" content="https://vetnarota.com.br/og-image.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Vet na Rota — atendimento veterinário a domicílio em Belém e Ananindeua" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Vet na Rota – Veterinária a Domicílio" />
+<meta name="twitter:description" content="Consultas, vacinas e exames em casa, em Belém e Ananindeua." />
+<meta name="twitter:image" content="https://vetnarota.com.br/og-image.jpg" />
+<link rel="canonical" href="https://vetnarota.com.br/" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    
     <!-- Fontes: preconnect acelera o carregamento; display=swap mostra o texto antes da fonte chegar. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -403,7 +411,7 @@
             <article class="vn-card vn-team-card vn-reveal">
               <div class="vn-team-photo">
                 <img
-                  src="img/gabriele-card-panel.png"
+                  src="img/gabriele-card-panel.jpg"
                   alt="Gabriele Gonçalves segurando um gato"
                   data-fallback
                   loading="lazy"
@@ -447,7 +455,7 @@
             <article class="vn-card vn-team-card vn-reveal">
               <div class="vn-team-photo">
                 <img
-                  src="img/daniella-card.png"
+                  src="img/daniella-card.webp"
                   alt="Daniella Feitosa segurando um cachorro"
                   data-fallback
                   loading="lazy"
@@ -1443,6 +1451,12 @@
               <p class="vn-check-error" id="authError">
                 Confirme os dados e autorize o contato pelo WhatsApp.
               </p>
+              <label class="vn-check"
+><input type="checkbox" id="f-privacy" required /> Li e concordo com a <a href="politica-de-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</label
+>
+<p class="vn-check-error" id="privacyError">
+    Marque que você leu e concorda com a Política de Privacidade.
+</p>
             </div>
 
             <div class="vn-booking-nav">
@@ -1611,6 +1625,8 @@
           <div>
             <h3>Links rápidos</h3>
             <ul>
+              <li><a href="#">Início</a></li>
+              <li><a href="#">Beneficios</a></li>
               <li><a href="#empresa">A Empresa</a></li>
               <li><a href="#servicos">Serviços</a></li>
               <li><a href="#avaliacoes">Avaliações</a></li>
