@@ -293,7 +293,7 @@ const petFieldsHtml = (i) => `
         <input id="pet${i}-nome" type="text" required placeholder="Ex.: Thor"></div>
       <div class="vn-field"><label for="pet${i}-especie">Espécie <span class="req">*</span></label>
         <select id="pet${i}-especie" required>
-          <option value="">Selecione</option><option>Cão</option><option>Gato</option><option>Outro</option>
+          <option value="">Selecione</option><option>Cão</option><option>Gato</option>
         </select></div>
       <div class="vn-field">      <label for="pet${i}-sexo">Sexo <span class="req">*</span></label>
               <select id="pet${i}-sexo" required>
@@ -303,8 +303,11 @@ const petFieldsHtml = (i) => `
         <input id="pet${i}-raca" type="text" placeholder="Ex.: Labrador ou SRD"></div>
       <div class="vn-field"><label for="pet${i}-idade">Idade</label>
         <input id="pet${i}-idade" type="text" placeholder="Ex.: 4 anos"></div>
-      <div class="vn-field"><label for="pet${i}-temperamento">Temperamento</label>
-        <input id="pet${i}-temperamento" type="text" placeholder="Ex.: dócil, medroso, reativo"></div>
+      <div class="vn-field"><label for="pet${i}-temperamento">Temperamento <span class="req">*</span></label>
+        <select id="pet${i}-temperamento" required disabled>
+          <option value="">Selecione a espécie primeiro</option>
+        </select>
+        <a class="help" href="temperamento.html" target="_blank" rel="noopener">Não sabe qual marcar? Veja as descrições</a></div>
       <div class="vn-field full"><label for="pet${i}-tipo-atendimento">Tipo de atendimento <span class="req">*</span></label>
         <select id="pet${i}-tipo-atendimento" required>
           <option value="">Selecione</option>
@@ -322,22 +325,61 @@ const petFieldsHtml = (i) => `
     </div>
   </div>`;
 
+const TEMPERAMENTOS = new Map([
+  ["Cão", [
+    "Dócil / Amigável",
+    "Tímido / Medroso",
+    "Ansioso / Agitado",
+    "Reativo / Defensivo",
+    "Agressivo",
+  ]],
+  ["Gato", [
+    "Dócil / Sociável",
+    "Assustado / Esquivo",
+    "Estressado / Vocal",
+    "Defensivo / Reativo",
+    "Arisco / Feral",
+    "Intolerante à manipulação",
+  ]],
+]);
+
+function atualizarTemperamento(species, previousValue = "") {
+  const field = $(species.id.replace(/-especie$/, "-temperamento"));
+  const options = TEMPERAMENTOS.get(species.value);
+  field.innerHTML = "";
+  field.disabled = !options;
+  field.appendChild(new Option(options ? "Selecione" : "Selecione a espécie primeiro", ""));
+  if (options) {
+    options.forEach((option) => field.appendChild(new Option(option, option)));
+    if (options.includes(previousValue)) field.value = previousValue;
+  }
+}
+
 // Redesenha os blocos conforme a quantidade escolhida, preservando o que já foi digitado.
 function renderPets() {
   const count = Math.max(1, parseInt(petCountSelect.value, 10) || 1);
   if (!petCountSelect.value) petCountSelect.value = "1";
-  const previous = [
+  const previous = new Map([
     ...petBlocks.querySelectorAll("input, select, textarea"),
-  ].map((f) => [f.id, f.value]);
+  ].map((f) => [f.id, f.value]));
   petBlocks.innerHTML = Array.from({ length: count }, (_, i) =>
     petFieldsHtml(i),
   ).join("");
-  previous.forEach(([id, value]) => {
+  previous.forEach((value, id) => {
     const field = $(id);
-    if (field) field.value = value;
+    if (field && !id.endsWith("-temperamento")) field.value = value;
+  });
+  petBlocks.querySelectorAll('select[id$="-especie"]').forEach((species) => {
+    const id = species.id.replace(/-especie$/, "-temperamento");
+    atualizarTemperamento(species, previous.get(id));
   });
 }
 petCountSelect.addEventListener("change", renderPets);
+petBlocks.addEventListener("change", (event) => {
+  if (event.target.matches('select[id$="-especie"]')) {
+    atualizarTemperamento(event.target);
+  }
+});
 
 // Lê os dados de todos os pets do formulário.
 function getPets() {
