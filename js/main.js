@@ -336,7 +336,6 @@ const TEMPERAMENTOS = new Map([
     "Ansioso / Agitado",
     "Reativo / Defensivo",
     "Agressivo",
-    "Outro",
   ]],
   ["Gato", [
     "Dócil / Sociável",
@@ -345,7 +344,6 @@ const TEMPERAMENTOS = new Map([
     "Defensivo / Reativo",
     "Arisco / Feral",
     "Intolerante à manipulação",
-    "Outro",
   ]],
 ]);
 
