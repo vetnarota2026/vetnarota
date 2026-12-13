@@ -303,8 +303,8 @@ const petFieldsHtml = (i) => `
         <input id="pet${i}-raca" type="text" placeholder="Ex.: Labrador ou SRD"></div>
       <div class="vn-field"><label for="pet${i}-idade">Idade</label>
         <input id="pet${i}-idade" type="text" placeholder="Ex.: 4 anos"></div>
-      <div class="vn-field"><label for="pet${i}-temperamento">Temperamento</label>
-        <input id="pet${i}-temperamento" type="text" placeholder="Ex.: dócil, medroso, reativo"></div>
+      <div class="vn-field"><label for="pet${i}-temperamento">Temperamento <span class="req">*</span></label>
+        <input id="pet${i}-temperamento" type="text" required placeholder="Ex.: dócil, medroso, reativo"></div>
       <div class="vn-field full"><label for="pet${i}-tipo-atendimento">Tipo de atendimento <span class="req">*</span></label>
         <select id="pet${i}-tipo-atendimento" required>
           <option value="">Selecione</option>
