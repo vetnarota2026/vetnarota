@@ -428,3 +428,9 @@
     transition: none;
   }
 }
+
+.vr-evaluation-card,
+.vr-evaluation-card * {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
