@@ -307,7 +307,11 @@ const petFieldsHtml = (i) => `
         <select id="pet${i}-temperamento" required disabled>
           <option value="">Selecione a espécie primeiro</option>
         </select>
-        <a class="help" href="temperamento.html" target="_blank" rel="noopener">Não sabe qual marcar? Veja as descrições</a></div>
+        <a class="help" href="temperamento.html" target="_blank" rel="noopener">Não sabe qual marcar? Veja as descrições</a>
+        <div class="vn-field" hidden>
+          <label for="pet${i}-outro-temperamento">Informe o temperamento <span class="req">*</span></label>
+          <input id="pet${i}-outro-temperamento" type="text" maxlength="20" disabled>
+        </div></div>
       <div class="vn-field full"><label for="pet${i}-tipo-atendimento">Tipo de atendimento <span class="req">*</span></label>
         <select id="pet${i}-tipo-atendimento" required>
           <option value="">Selecione</option>
@@ -332,6 +336,7 @@ const TEMPERAMENTOS = new Map([
     "Ansioso / Agitado",
     "Reativo / Defensivo",
     "Agressivo",
+    "Outro",
   ]],
   ["Gato", [
     "Dócil / Sociável",
@@ -340,10 +345,22 @@ const TEMPERAMENTOS = new Map([
     "Defensivo / Reativo",
     "Arisco / Feral",
     "Intolerante à manipulação",
+    "Outro",
   ]],
 ]);
 
-function atualizarTemperamento(species, previousValue = "") {
+function atualizarOutroTemperamento(field, clearValue = false) {
+  const input = $(field.id.replace(/-temperamento$/, "-outro-temperamento"));
+  const wrapper = input.closest(".vn-field");
+  const show = field.value === "Outro";
+  wrapper.hidden = !show;
+  input.disabled = !show;
+  input.required = show;
+  if (clearValue) input.value = "";
+  if (!show) wrapper.classList.remove("err");
+}
+
+function atualizarTemperamento(species, previousValue = "", clearCustom = false) {
   const field = $(species.id.replace(/-especie$/, "-temperamento"));
   const options = TEMPERAMENTOS.get(species.value);
   field.innerHTML = "";
@@ -353,6 +370,7 @@ function atualizarTemperamento(species, previousValue = "") {
     options.forEach((option) => field.appendChild(new Option(option, option)));
     if (options.includes(previousValue)) field.value = previousValue;
   }
+  atualizarOutroTemperamento(field, clearCustom);
 }
 
 // Redesenha os blocos conforme a quantidade escolhida, preservando o que já foi digitado.
@@ -367,7 +385,7 @@ function renderPets() {
   ).join("");
   previous.forEach((value, id) => {
     const field = $(id);
-    if (field && !id.endsWith("-temperamento")) field.value = value;
+    if (field && !field.matches('select[id$="-temperamento"]')) field.value = value;
   });
   petBlocks.querySelectorAll('select[id$="-especie"]').forEach((species) => {
     const id = species.id.replace(/-especie$/, "-temperamento");
@@ -377,7 +395,9 @@ function renderPets() {
 petCountSelect.addEventListener("change", renderPets);
 petBlocks.addEventListener("change", (event) => {
   if (event.target.matches('select[id$="-especie"]')) {
-    atualizarTemperamento(event.target);
+    atualizarTemperamento(event.target, "", true);
+  } else if (event.target.matches('select[id$="-temperamento"]')) {
+    atualizarOutroTemperamento(event.target);
   }
 });
 
@@ -390,7 +410,9 @@ function getPets() {
     sexo: $(`pet${i}-sexo`).value,
     raca: $(`pet${i}-raca`).value.trim(),
     idade: $(`pet${i}-idade`).value.trim(),
-    temperamento: $(`pet${i}-temperamento`).value.trim(),
+    temperamento: ($(`pet${i}-temperamento`).value === "Outro"
+      ? $(`pet${i}-outro-temperamento`).value
+      : $(`pet${i}-temperamento`).value).trim(),
     tipo_atendimento: $(`pet${i}-tipo-atendimento`).value,
     obs: $(`pet${i}-obs`).value.trim(),
   }));
