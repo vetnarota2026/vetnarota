@@ -355,6 +355,20 @@ function getPets() {
 }
 
 /* 5.3 Calendário e horários -------------------------------------------------- */
+const DATAS_FECHADAS_FIXAS = new Set(["01-01", "12-24", "12-25", "12-31"]);
+const AVISO_RECESSO =
+  "Não atendemos em 24/12, 25/12, 31/12 e 1º/1 por recesso, na Trasladação e no Círio de Nazaré. Escolha outra data.";
+
+function isDataFechada(date) {
+  if (DATAS_FECHADAS_FIXAS.has(toIsoDate(date).slice(5))) return true;
+  if (date.getMonth() !== 9) return false;
+
+  const primeiroDeOutubro = new Date(date.getFullYear(), 9, 1);
+  const primeiroDomingo = 1 + ((7 - primeiroDeOutubro.getDay()) % 7);
+  const diaCirio = primeiroDomingo + 7;
+  return date.getDate() === diaCirio - 1 || date.getDate() === diaCirio;
+}
+
 const today = new Date();
 today.setHours(0, 0, 0, 0); // meia-noite de hoje, para comparar só a data
 let calendarMonth = new Date(today.getFullYear(), today.getMonth(), 1); // 1º dia do mês exibido
@@ -408,13 +422,19 @@ function renderCalendar() {
     button.className = "vn-day";
     button.textContent = day;
     button.setAttribute("aria-label", `${day} de ${MONTH_NAMES[month]}`);
-    // Dias passados não podem ser selecionados; domingos permanecem selecionáveis.
-    button.disabled = date < today;
+    const dataFechada = isDataFechada(date);
+    // Dias passados e datas de recesso não podem ser selecionados.
+    button.disabled = date < today || dataFechada;
+    if (dataFechada) {
+      button.title = "Não há atendimento nesta data por recesso.";
+      button.setAttribute("aria-label", `${day} de ${MONTH_NAMES[month]} — sem atendimento por recesso`);
+    }
     if (isSameDay(selectedDate, date)) {
       button.classList.add("sel");
       button.setAttribute("aria-pressed", "true");
     }
     button.addEventListener("click", () => {
+      if (dataFechada) return;
       selectedDate = date;
       selectedTime = null;
       renderCalendar();
@@ -547,6 +567,10 @@ function validateStep(n) {
     }
     if (!selectedDate) {
       showToast("Escolha um dia no calendário.", "error");
+      return false;
+    }
+    if (isDataFechada(selectedDate)) {
+      showToast(AVISO_RECESSO, "error");
       return false;
     }
     const now = new Date();
