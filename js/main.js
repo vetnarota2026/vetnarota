@@ -308,10 +308,7 @@ const petFieldsHtml = (i) => `
           <option value="">Selecione a espécie primeiro</option>
         </select>
         <a class="help" href="temperamento.html" target="_blank" rel="noopener">Não sabe qual marcar? Veja as descrições</a>
-        <div class="vn-field" hidden>
-          <label for="pet${i}-outro-temperamento">Informe o temperamento <span class="req">*</span></label>
-          <input id="pet${i}-outro-temperamento" type="text" maxlength="20" disabled>
-        </div></div>
+</div>
       <div class="vn-field full"><label for="pet${i}-tipo-atendimento">Tipo de atendimento <span class="req">*</span></label>
         <select id="pet${i}-tipo-atendimento" required>
           <option value="">Selecione</option>
