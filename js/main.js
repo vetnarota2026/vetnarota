@@ -394,7 +394,7 @@ function getPets() {
     idade: $(`pet${i}-idade`).value.trim(),
     temperamento: ($(`pet${i}-temperamento`).value === "Outro"
       ? $(`pet${i}-outro-temperamento`).value
-      : $(`pet${i}-temperamento`).value).trim(),
+      temperamento: $(`pet${i}-temperamento`).value.trim(),
     tipo_atendimento: $(`pet${i}-tipo-atendimento`).value,
     obs: $(`pet${i}-obs`).value.trim(),
   }));
