@@ -218,20 +218,21 @@
           </fieldset>
 
           <div class="vr-form-field">
-            <label for="review-tutor">
-              Nome do tutor <span aria-hidden="true">*</span>
-            </label>
-            <input
-              id="review-tutor"
-              name="tutor"
-              type="text"
-              autocomplete="name"
-              placeholder="Ex.: Maria Oliveira"
-              required
-              aria-describedby="tutor-error"
-            />
-            <p class="vr-field-error" id="tutor-error" aria-live="polite"></p>
-          </div>
+  <label for="review-tutor">
+    Nome do tutor <span aria-hidden="true">*</span>
+  </label>
+  <input
+    id="review-tutor"
+    name="tutor"
+    type="text"
+    autocomplete="name"
+    placeholder="Ex.: Maria Oliveira"
+    required
+    maxlength="60"
+    aria-describedby="tutor-error"
+  />
+  <p class="vr-field-error" id="tutor-error" aria-live="polite"></p>
+</div>
 
           <div class="vr-form-field">
             <label for="review-email">Seu e-mail (opcional)</label>
@@ -245,13 +246,14 @@
               Nome do paciente <span aria-hidden="true">*</span>
             </label>
             <input
-              id="review-patient"
-              name="patient"
-              type="text"
-              placeholder="Ex.: Thor"
-              required
-              aria-describedby="patient-error"
-            />
+    id="review-patient"
+    name="patient"
+    type="text"
+    placeholder="Ex.: Thor"
+    required
+    maxlength="40"
+    aria-describedby="patient-error"
+  />
             <p class="vr-field-error" id="patient-error" aria-live="polite"></p>
           </div>
 
