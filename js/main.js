@@ -379,9 +379,7 @@ function renderPets() {
 petCountSelect.addEventListener("change", renderPets);
 petBlocks.addEventListener("change", (event) => {
   if (event.target.matches('select[id$="-especie"]')) {
-    atualizarTemperamento(event.target, "", true);
-  } else if (event.target.matches('select[id$="-temperamento"]')) {
-    atualizarOutroTemperamento(event.target);
+    atualizarTemperamento(event.target, "");
   }
 });
 
