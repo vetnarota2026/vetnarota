@@ -2249,3 +2249,16 @@ a.vn-help { color: inherit; text-decoration: underline; }
     color: #fff;
   }
 }
+/* E8 — contenção de estouro horizontal */
+body {
+  overflow-wrap: break-word;
+}
+.vn-summary dd {
+  overflow-wrap: anywhere;
+}
+.vn-form-grid > *,
+.vn-grid > *,
+.vn-area-cols > *,
+.vn-company-grid > * {
+  min-width: 0;
+}
