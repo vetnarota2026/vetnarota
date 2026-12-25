@@ -238,9 +238,6 @@ summary:focus-visible {
     transform 0.15s ease,
     box-shadow 0.2s ease;
 }
-.vn-btn:hover {
-  transform: translateY(-2px);
-}
 .vn-btn-primary {
   background: var(--vn-wine);
   color: #fff;
@@ -300,12 +297,6 @@ summary:focus-visible {
     background-color 0.25s ease,
     border-color 0.25s ease;
 }
-.vn-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 14px 30px rgba(38, 78, 54, 0.14);
-  background-color: var(--vn-rose);
-  border-color: var(--vn-rose-accent);
-}
 .vn-card p {
   margin: 8px 0 0;
   color: var(--vn-body);
@@ -324,10 +315,6 @@ summary:focus-visible {
   align-items: center;
   justify-content: center;
   transition: background 0.2s ease, color 0.2s ease;
-}
-.vn-card:hover .vn-icon {
-  background: var(--vn-rose-accent);
-  color: #fff;
 }
 .vn-icon svg {
   width: 24px;
@@ -1055,11 +1042,6 @@ html.vn-home-page {
   background: var(--vn-light);
   color: var(--vn-dark);
 }
-.vn-benefit:hover .vn-icon {
-  background: var(--vn-dark);
-  color: #fff;
-}
-
 .vn-servicos-whatsapp {
   margin: 24px 0 0;
   text-align: center;
@@ -2246,3 +2228,24 @@ img.img-failed {
 .vn-legal h2 { font-size: 1.5rem; margin: 28px 0 10px; }
 .vn-help { display: block; margin-top: .35rem; font-size: .82rem; line-height: 1.35; color: #6b7280; }
 a.vn-help { color: inherit; text-decoration: underline; }
+
+/* E6 — efeitos de elevação só em dispositivos com mouse */
+@media (hover: hover) and (pointer: fine) {
+  .vn-btn:hover {
+    transform: translateY(-2px);
+  }
+  .vn-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(38, 78, 54, 0.14);
+    background-color: var(--vn-rose);
+    border-color: var(--vn-rose-accent);
+  }
+  .vn-card:hover .vn-icon {
+    background: var(--vn-rose-accent);
+    color: #fff;
+  }
+  .vn-benefit:hover .vn-icon {
+    background: var(--vn-dark);
+    color: #fff;
+  }
+}
